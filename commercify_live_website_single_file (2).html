@@ -1,0 +1,2010 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>COMMERCIFY — Commerce. Clarity. Confidence.</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- React & ReactDOM -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <!-- Babel for in-browser JSX compilation -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.25s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-[#F8FAFC] text-slate-800 antialiased">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useMemo, useRef } = React;
+
+    // ========================================================================
+    // LUCIDE ICON BRIDGE FOR SINGLE-FILE HTML DEPLOYMENT
+    // ========================================================================
+    const LucideIcon = ({ name, className = "w-4 h-4", ...props }) => {
+      const containerRef = useRef(null);
+      useEffect(() => {
+        if (!containerRef.current || !window.lucide) return;
+        const iconDef = window.lucide.icons[name];
+        if (!iconDef) return;
+        const svgEl = window.lucide.createElement(iconDef);
+        svgEl.setAttribute("class", className);
+        containerRef.current.innerHTML = "";
+        containerRef.current.appendChild(svgEl);
+      }, [name, className]);
+      return <span ref={containerRef} className="inline-flex items-center justify-center shrink-0" {...props} />;
+    };
+
+    const BookOpen = (p) => <LucideIcon name="BookOpen" {...p} />;
+    const Video = (p) => <LucideIcon name="Video" {...p} />;
+    const FileText = (p) => <LucideIcon name="FileText" {...p} />;
+    const Award = (p) => <LucideIcon name="Award" {...p} />;
+    const Bell = (p) => <LucideIcon name="Bell" {...p} />;
+    const Users = (p) => <LucideIcon name="Users" {...p} />;
+    const Search = (p) => <LucideIcon name="Search" {...p} />;
+    const ChevronRight = (p) => <LucideIcon name="ChevronRight" {...p} />;
+    const Home = (p) => <LucideIcon name="Home" {...p} />;
+    const GraduationCap = (p) => <LucideIcon name="GraduationCap" {...p} />;
+    const CheckCircle2 = (p) => <LucideIcon name="CheckCircle2" {...p} />;
+    const Clock = (p) => <LucideIcon name="Clock" {...p} />;
+    const Play = (p) => <LucideIcon name="Play" {...p} />;
+    const Download = (p) => <LucideIcon name="Download" {...p} />;
+    const Bookmark = (p) => <LucideIcon name="Bookmark" {...p} />;
+    const Trash2 = (p) => <LucideIcon name="Trash2" {...p} />;
+    const Edit3 = (p) => <LucideIcon name="Edit3" {...p} />;
+    const Eye = (p) => <LucideIcon name="Eye" {...p} />;
+    const LogOut = (p) => <LucideIcon name="LogOut" {...p} />;
+    const LogIn = (p) => <LucideIcon name="LogIn" {...p} />;
+    const UserPlus = (p) => <LucideIcon name="UserPlus" {...p} />;
+    const ShieldCheck = (p) => <LucideIcon name="ShieldCheck" {...p} />;
+    const AlertCircle = (p) => <LucideIcon name="AlertCircle" {...p} />;
+    const Folder = (p) => <LucideIcon name="Folder" {...p} />;
+    const FolderOpen = (p) => <LucideIcon name="FolderOpen" {...p} />;
+    const FileCheck = (p) => <LucideIcon name="FileCheck" {...p} />;
+    const Settings = (p) => <LucideIcon name="Settings" {...p} />;
+    const Phone = (p) => <LucideIcon name="Phone" {...p} />;
+    const Mail = (p) => <LucideIcon name="Mail" {...p} />;
+    const MapPin = (p) => <LucideIcon name="MapPin" {...p} />;
+    const MessageCircle = (p) => <LucideIcon name="MessageCircle" {...p} />;
+    const X = (p) => <LucideIcon name="X" {...p} />;
+    const Menu = (p) => <LucideIcon name="Menu" {...p} />;
+    const ArrowLeft = (p) => <LucideIcon name="ArrowLeft" {...p} />;
+    const ArrowRight = (p) => <LucideIcon name="ArrowRight" {...p} />;
+    const Sparkles = (p) => <LucideIcon name="Sparkles" {...p} />;
+    const Calculator = (p) => <LucideIcon name="Calculator" {...p} />;
+    const Upload = (p) => <LucideIcon name="Upload" {...p} />;
+    const RefreshCw = (p) => <LucideIcon name="RefreshCw" {...p} />;
+    const Lock = (p) => <LucideIcon name="Lock" {...p} />;
+    const Check = (p) => <LucideIcon name="Check" {...p} />;
+    const ClipboardList = (p) => <LucideIcon name="ClipboardList" {...p} />;
+    const Trophy = (p) => <LucideIcon name="Trophy" {...p} />;
+
+    // ========================================================================
+    // 1. CONSTANTS & INITIAL SEED DATA (COMMERCIFY LMS)
+    // ========================================================================
+    const RESOURCE_CATEGORIES = [
+      "PDF Notes",
+      "Study Materials",
+      "Video Lectures",
+      "Important Questions",
+      "Previous Year Questions (PYQ)",
+      "Practice Sets",
+      "Assignments",
+      "Revision Notes",
+      "Other Resources"
+    ];
+
+    const COURSES_LIST = [
+      { id: "class-11", name: "Class 11 (Commerce)", shortName: "Class 11", hasSemesters: false },
+      { id: "class-12", name: "Class 12 (Commerce)", shortName: "Class 12", hasSemesters: false },
+      { id: "bcom", name: "B.Com (Honours & General)", shortName: "B.Com", hasSemesters: true, semesters: [1, 2, 3, 4, 5, 6, 7, 8] }
+    ];
+
+    const INITIAL_INSTITUTE_INFO = {
+      name: "COMMERCIFY",
+      tagline: "Learn • Practice • Grow • Succeed",
+      brandStatement: "Commerce. Clarity. Confidence.",
+      founder: "Pritam Saha",
+      founderRole: "Founder & Lead Commerce Educator",
+      founderBio: "Dedicated to simplifying complex accounting, taxation, and financial principles into crystal-clear, exam-ready frameworks for Class 11, Class 12, and B.Com scholars.",
+      phone: "+91 98300 45120",
+      whatsapp: "919830045120",
+      email: "admissions@commercify.edu.in",
+      address: "2nd Floor, Vidyasagar Academic Plaza, Salt Lake Sector V, Kolkata - 700091",
+      timings: "Mon – Sat: 8:00 AM – 8:30 PM",
+      customLogoDataUrl: "",
+      socials: {
+        youtube: "https://youtube.com",
+        instagram: "https://instagram.com",
+        linkedin: "https://linkedin.com",
+        telegram: "https://telegram.org"
+      }
+    };
+
+    const INITIAL_SUBJECTS = [
+      { id: "sub-11-acc", courseId: "class-11", semester: null, name: "Accountancy", code: "ACC-11", description: "Financial Accounting fundamentals, Journal, Ledger, Trial Balance & Financial Statements." },
+      { id: "sub-11-bst", courseId: "class-11", semester: null, name: "Business Studies", code: "BST-11", description: "Nature & Purpose of Business, Forms of Business Organisations, Emerging Modes & Finance." },
+      { id: "sub-11-eco", courseId: "class-11", semester: null, name: "Economics", code: "ECO-11", description: "Statistics for Economics and Introductory Microeconomics." },
+      { id: "sub-12-acc", courseId: "class-12", semester: null, name: "Accountancy", code: "ACC-12", description: "Accounting for Partnership Firms, Company Accounts & Analysis of Financial Statements." },
+      { id: "sub-12-bst", courseId: "class-12", semester: null, name: "Business Studies", code: "BST-12", description: "Principles & Functions of Management, Business Finance & Marketing Management." },
+      { id: "sub-12-eco", courseId: "class-12", semester: null, name: "Economics", code: "ECO-12", description: "Introductory Macroeconomics & Indian Economic Development." },
+      { id: "sub-b1-fa", courseId: "bcom", semester: 1, name: "Financial Accounting - I", code: "BCOM-101", description: "Accounting Standards, Depreciation, Consignment, Joint Venture & Final Accounts." },
+      { id: "sub-b1-bl", courseId: "bcom", semester: 1, name: "Business Laws", code: "BCOM-102", description: "Indian Contract Act 1872, Sale of Goods Act 1930, LLP Act & Negotiable Instruments." },
+      { id: "sub-b1-pm", courseId: "bcom", semester: 1, name: "Principles of Management", code: "BCOM-103", description: "Evolution of Management Thought, Planning, Organising, Directing & Controlling." },
+      { id: "sub-b2-ca", courseId: "bcom", semester: 2, name: "Cost Accounting - I", code: "BCOM-201", description: "Material, Labour, Overheads, Cost Sheet & Reconciliation of Cost and Financial Accounts." },
+      { id: "sub-b2-cl", courseId: "bcom", semester: 2, name: "Company Law", code: "BCOM-202", description: "Companies Act 2013, Formation, Prospectus, Share Capital & Board Meetings." },
+      { id: "sub-b3-fa2", courseId: "bcom", semester: 3, name: "Financial Accounting - II", code: "BCOM-301", description: "Partnership Dissolution, Branch & Departmental Accounts, Hire Purchase." },
+      { id: "sub-b3-ifs", courseId: "bcom", semester: 3, name: "Indian Financial System", code: "BCOM-302", description: "Money Market, Capital Market, SEBI Regulations & Banking Institutions." },
+      { id: "sub-b4-tax1", courseId: "bcom", semester: 4, name: "Taxation - I (Direct Tax)", code: "BCOM-401", description: "Residential Status, Income from Salary, House Property & PGBP." },
+      { id: "sub-b4-ca2", courseId: "bcom", semester: 4, name: "Cost & Management Accounting - II", code: "BCOM-402", description: "Marginal Costing, CVP Analysis, Standard Costing & Budgetary Control." },
+      { id: "sub-b5-aud", courseId: "bcom", semester: 5, name: "Auditing & Assurance", code: "BCOM-501", description: "Audit Planning, Internal Control, Vouching, Verification & Company Audit." },
+      { id: "sub-b5-tax2", courseId: "bcom", semester: 5, name: "Taxation - II (Indirect Tax & GST)", code: "BCOM-502", description: "GST Framework, Supply, Input Tax Credit, Registration & Customs Duty." },
+      { id: "sub-b6-fm", courseId: "bcom", semester: 6, name: "Financial Management", code: "BCOM-601", description: "Time Value of Money, Capital Budgeting, Cost of Capital & Working Capital." },
+      { id: "sub-b6-fr", courseId: "bcom", semester: 6, name: "Financial Reporting & FSA", code: "BCOM-602", description: "Ind AS Overview, Holding Company Accounts, Ratio & Cash Flow Analysis." },
+      { id: "sub-b7-sapm", courseId: "bcom", semester: 7, name: "Security Analysis & Portfolio Management", code: "BCOM-701", description: "Equity Valuation, CAPM, Markowitz Portfolio Theory & Derivatives." },
+      { id: "sub-b7-brm", courseId: "bcom", semester: 7, name: "Business Research Methodology", code: "BCOM-702", description: "Research Design, Sampling, Hypothesis Testing & Statistical Analysis." },
+      { id: "sub-b8-ib", courseId: "bcom", semester: 8, name: "International Business & Finance", code: "BCOM-801", description: "Foreign Exchange Markets, Balance of Payments, WTO & Global Trade." },
+      { id: "sub-b8-cg", courseId: "bcom", semester: 8, name: "Corporate Governance & Ethics", code: "BCOM-802", description: "Board Committees, CSR Mandate, Business Ethics & Sustainability Reporting." }
+    ];
+
+    const INITIAL_CHAPTERS = [
+      { id: "ch-11-acc-1", subjectId: "sub-11-acc", number: 1, title: "Introduction to Accounting", description: "Meaning, objectives, advantages, limitations, and qualitative characteristics of accounting information." },
+      { id: "ch-11-acc-2", subjectId: "sub-11-acc", number: 2, title: "Theory Base of Accounting & GAAP", description: "Accounting principles, concepts, conventions, and Accounting Standards (AS / Ind AS)." },
+      { id: "ch-11-acc-3", subjectId: "sub-11-acc", number: 3, title: "Recording of Transactions - Journal & Ledger", description: "Rules of Debit & Credit, Double Entry System, Journalizing and Ledger Posting." },
+      { id: "ch-11-bst-1", subjectId: "sub-11-bst", number: 1, title: "Evolution and Fundamentals of Business", description: "Economic vs Non-Economic activities, Business risks, and Objectives of business." },
+      { id: "ch-11-bst-2", subjectId: "sub-11-bst", number: 2, title: "Forms of Business Organisations", description: "Sole Proprietorship, Partnership, Cooperative Society and Joint Stock Company." },
+      { id: "ch-11-eco-1", subjectId: "sub-11-eco", number: 1, title: "Introduction to Microeconomics & PPC", description: "Central problems of an economy, Opportunity Cost, and Production Possibility Curve." },
+      { id: "ch-12-acc-1", subjectId: "sub-12-acc", number: 1, title: "Accounting for Partnership Firms - Fundamentals", description: "Partnership Deed, P&L Appropriation Account, Interest on Capital/Drawings & Past Adjustments." },
+      { id: "ch-12-acc-2", subjectId: "sub-12-acc", number: 2, title: "Goodwill: Nature and Valuation", description: "Average Profit, Super Profit, and Capitalization methods of Goodwill valuation." },
+      { id: "ch-12-acc-3", subjectId: "sub-12-acc", number: 3, title: "Admission of a Partner", description: "Sacrificing Ratio, Revaluation Account, Treatment of Goodwill & Capital Adjustments." },
+      { id: "ch-12-acc-4", subjectId: "sub-12-acc", number: 4, title: "Accounting for Share Capital", description: "Issue, Forfeiture and Reissue of Shares, Pro-rata Allotment & Balance Sheet presentation." },
+      { id: "ch-12-bst-1", subjectId: "sub-12-bst", number: 1, title: "Nature and Significance of Management", description: "Effectiveness vs Efficiency, Levels of Management, and Coordination as the essence." },
+      { id: "ch-12-bst-2", subjectId: "sub-12-bst", number: 2, title: "Principles of Management", description: "Fayol's 14 Principles of Management and Taylor's Scientific Management Techniques." },
+      { id: "ch-12-eco-1", subjectId: "sub-12-eco", number: 1, title: "National Income and Related Aggregates", description: "Circular Flow of Income, GDP, GNP, NNP and Value Added, Income & Expenditure methods." },
+      { id: "ch-b1-fa-1", subjectId: "sub-b1-fa", number: 1, title: "Conceptual Framework & Accounting Standards", description: "Accounting concepts, capital vs revenue expenditure, and AS-1, AS-2, AS-10 overview." },
+      { id: "ch-b1-fa-2", subjectId: "sub-b1-fa", number: 2, title: "Consignment & Joint Venture Accounts", description: "Valuation of unsold stock, normal & abnormal loss, del-credere commission & joint bank." },
+      { id: "ch-b1-fa-3", subjectId: "sub-b1-fa", number: 3, title: "Final Accounts of Trading & Manufacturing Entities", description: "Manufacturing Account, Trading, P&L and Balance Sheet with complex adjustments." },
+      { id: "ch-b1-bl-1", subjectId: "sub-b1-bl", number: 1, title: "The Indian Contract Act, 1872 - Essentials", description: "Offer, Acceptance, Consideration, Capacity to Contract and Free Consent." },
+      { id: "ch-b2-ca-1", subjectId: "sub-b2-ca", number: 1, title: "Introduction to Cost Accounting & Cost Sheet", description: "Elements of cost, Prime Cost, Works Cost, Cost of Production and Tender Price." },
+      { id: "ch-b3-fa2-1", subjectId: "sub-b3-fa2", number: 1, title: "Dissolution of Partnership Firms & Garner vs Murray", description: "Realisation Account, Insolvency of partners and Piecemeal Distribution." },
+      { id: "ch-b4-tax1-1", subjectId: "sub-b4-tax1", number: 1, title: "Basic Concepts & Residential Status", description: "Assessment Year, Previous Year, Incidence of Tax for ROR, RNOR and Non-Resident." },
+      { id: "ch-b5-aud-1", subjectId: "sub-b5-aud", number: 1, title: "Fundamentals of Auditing & Internal Control", description: "Types of Audit, Audit Programme, Audit Working Papers and Internal Check." },
+      { id: "ch-b6-fm-1", subjectId: "sub-b6-fm", number: 1, title: "Capital Budgeting & Investment Decisions", description: "NPV, IRR, Payback Period, Profitability Index and Capital Rationing." },
+      { id: "ch-b7-sapm-1", subjectId: "sub-b7-sapm", number: 1, title: "Risk-Return Framework & CAPM", description: "Systematic vs Unsystematic Risk, Beta Calculation and Security Market Line." },
+      { id: "ch-b8-ib-1", subjectId: "sub-b8-ib", number: 1, title: "Foreign Exchange Rate Determination", description: "Spot & Forward Rates, Purchasing Power Parity, Interest Rate Parity & Hedging." }
+    ];
+
+    const INITIAL_RESOURCES = [
+      {
+        id: "res-1",
+        courseId: "class-12",
+        semester: null,
+        subjectId: "sub-12-acc",
+        chapterId: "ch-12-acc-1",
+        category: "PDF Notes",
+        title: "Partnership Fundamentals - Complete Master Notes & Formats",
+        description: "Comprehensive chapter notes covering P&L Appropriation A/c format, Partners' Capital Accounts (Fixed vs Fluctuating), and 12 solved illustrations on Past Adjustments.",
+        fileName: "Class12_Partnership_Fundamentals_Notes.pdf",
+        fileSize: "2.4 MB",
+        contentBody: "COMMERCIFY MASTER STUDY NOTES — CLASS 12 ACCOUNTANCY\nChapter 1: Accounting for Partnership Firms – Fundamentals\nPrepared by: Pritam Saha\n\n1. RULES APPLICABLE IN THE ABSENCE OF PARTNERSHIP DEED:\n• Profit Sharing Ratio: Equal (1:1) regardless of capital contribution.\n• Interest on Capital: Not allowed.\n• Interest on Drawings: Not charged.\n• Salary / Commission to Partner: Not allowed.\n• Interest on Partner's Loan: Allowed @ 6% p.a. (Charge against profit).\n\n2. KEY EXAM TIP (PRITAM SIR'S RULE):\nAlways deduct Rent paid to a partner and Interest on Partner's Loan from Net Profit BEFORE transferring it to P&L Appropriation A/c.",
+        status: "published",
+        uploadedAt: "2026-11-24",
+        author: "Pritam Saha"
+      },
+      {
+        id: "res-2",
+        courseId: "class-12",
+        semester: null,
+        subjectId: "sub-12-acc",
+        chapterId: "ch-12-acc-1",
+        category: "Video Lectures",
+        title: "Lecture 01: Past Adjustments & Guarantee of Profit Made Easy",
+        description: "Step-by-step table method to solve any Past Adjustment or Guarantee of Minimum Profit question in under 4 minutes.",
+        videoUrl: "https://www.youtube.com/embed/dQw4w9WgXcQ",
+        duration: "42:18",
+        contentBody: "Video Masterclass covering single adjustment entry table method, interest on capital omission, and minimum profit guarantee.",
+        status: "published",
+        uploadedAt: "2026-11-25",
+        author: "Pritam Saha"
+      },
+      {
+        id: "res-3",
+        courseId: "class-12",
+        semester: null,
+        subjectId: "sub-12-acc",
+        chapterId: "ch-12-acc-3",
+        category: "Previous Year Questions (PYQ)",
+        title: "CBSE & ISC Last 10 Years PYQ Bank - Admission of a Partner",
+        description: "Curated board examination 6-mark & 8-mark full-fledged Revaluation + Capital Adjustment questions with marking scheme solutions.",
+        fileName: "Class12_Admission_PYQ_Compendium.pdf",
+        fileSize: "3.1 MB",
+        contentBody: "PREVIOUS YEAR BOARD QUESTIONS — ADMISSION OF A PARTNER\n1. Hidden Goodwill Calculation (CBSE 2023): Total Capital of New Firm = New Partner's Capital × Reciprocal of Share.\n2. Proportionate Capital Adjustment (CBSE 2024): Old partners' capitals adjusted on the basis of new partner's capital.",
+        status: "published",
+        uploadedAt: "2026-11-26",
+        author: "Pritam Saha"
+      },
+      {
+        id: "res-4",
+        courseId: "bcom",
+        semester: 1,
+        subjectId: "sub-b1-fa",
+        chapterId: "ch-b1-fa-2",
+        category: "PDF Notes",
+        title: "Consignment Accounting: Valuation of Unsold Stock & Abnormal Loss",
+        description: "Detailed university notes on Proforma Invoice, Normal Loss inflation, Abnormal Loss insurance claim, and Del-Credere Commission.",
+        fileName: "BCom_Sem1_Consignment_Notes.pdf",
+        fileSize: "1.9 MB",
+        contentBody: "B.COM SEMESTER 1 — FINANCIAL ACCOUNTING I\nChapter 2: Consignment Accounts\n\nVALUATION OF UNSOLD STOCK:\nCost of Unsold Goods + Proportionate Non-Recurring Expenses of Consignor + Proportionate Non-Recurring Expenses of Consignee (up to godown gate).",
+        status: "published",
+        uploadedAt: "2026-11-27",
+        author: "Pritam Saha"
+      },
+      {
+        id: "res-5",
+        courseId: "bcom",
+        semester: 1,
+        subjectId: "sub-b1-fa",
+        chapterId: "ch-b1-fa-2",
+        category: "Video Lectures",
+        title: "Consignment Full Problem Walkthrough (University Honours Paper)",
+        description: "Complete solution of a 15-mark B.Com Honours Consignment problem involving Invoice Price loading and Stock Reserve.",
+        videoUrl: "https://www.youtube.com/embed/5qap5aO4i9A",
+        duration: "51:10",
+        contentBody: "Detailed ledger posting of Consignment Account, Consignee Account, and Stock Reserve elimination.",
+        status: "published",
+        uploadedAt: "2026-11-28",
+        author: "Pritam Saha"
+      },
+      {
+        id: "res-6",
+        courseId: "class-11",
+        semester: null,
+        subjectId: "sub-11-acc",
+        chapterId: "ch-11-acc-3",
+        category: "Study Materials",
+        title: "Golden Rules vs Modern Approach of Debit & Credit (Cheat Sheet)",
+        description: "Visual guide to classifying Assets, Liabilities, Capital, Revenue, and Expenses with 30 journal entry examples.",
+        fileName: "Class11_Journal_Rules_Guide.pdf",
+        fileSize: "1.5 MB",
+        contentBody: "CLASS 11 ACCOUNTANCY — MODERN CLASSIFICATION (CLEAR RULE)\n• Capital: Increase = Credit | Decrease = Debit\n• Liability: Increase = Credit | Decrease = Debit\n• Expense: Increase = Debit | Decrease = Credit\n• Asset: Increase = Debit | Decrease = Credit\n• Revenue: Increase = Credit | Decrease = Debit",
+        status: "published",
+        uploadedAt: "2026-11-23",
+        author: "Pritam Saha"
+      }
+    ];
+
+    const INITIAL_TESTS = [
+      {
+        id: "test-1",
+        title: "Class 12 Accountancy: Partnership Fundamentals Mock Test",
+        courseId: "class-12",
+        semester: null,
+        subjectId: "sub-12-acc",
+        chapterId: "ch-12-acc-1",
+        testType: "Chapter-wise Test",
+        durationMinutes: 15,
+        totalMarks: 20,
+        negativeMarking: 1,
+        scheduledDate: "2026-12-05",
+        status: "published",
+        questions: [
+          {
+            id: "q1",
+            question: "In the absence of a Partnership Deed, interest on a partner's loan to the firm is allowed at:",
+            options: ["6% p.a.", "8% p.a.", "10% p.a.", "No interest is allowed"],
+            correctIndex: 0,
+            marks: 4,
+            explanation: "Under the Indian Partnership Act, 1932, interest on partner's loan is allowed @ 6% per annum as a charge against profit."
+          },
+          {
+            id: "q2",
+            question: "Which of the following items is NOT recorded in the Profit & Loss Appropriation Account?",
+            options: ["Interest on Capital", "Partner's Salary", "Rent paid to a Partner", "Interest on Drawings"],
+            correctIndex: 2,
+            marks: 4,
+            explanation: "Rent paid to a partner is a charge against profit and is debited to the Profit & Loss Account."
+          },
+          {
+            id: "q3",
+            question: "If a partner withdraws a fixed amount at the beginning of every month for 12 months, interest on drawings is calculated for an average period of:",
+            options: ["6 months", "6.5 months", "5.5 months", "7.5 months"],
+            correctIndex: 1,
+            marks: 4,
+            explanation: "Average Period = (12 + 1) / 2 = 6.5 months."
+          },
+          {
+            id: "q4",
+            question: "Under the Fixed Capital Method, which of the following is credited to the Partner's Capital Account?",
+            options: ["Interest on Capital", "Share of Profit", "Additional Capital Introduced", "Partner's Commission"],
+            correctIndex: 2,
+            marks: 4,
+            explanation: "Only initial capital, additional capital introduced, and permanent withdrawal are recorded in Capital A/c under Fixed Capital Method."
+          },
+          {
+            id: "q5",
+            question: "A and B share profits in 3:2. C is admitted with 1/5th share with a minimum guaranteed profit of ₹50,000. Net profit is ₹2,00,000. What is C's deficiency?",
+            options: ["₹10,000", "₹40,000", "₹50,000", "Nil"],
+            correctIndex: 0,
+            marks: 4,
+            explanation: "C's actual share = 1/5 of ₹2,00,000 = ₹40,000. Deficiency = ₹50,000 - ₹40,000 = ₹10,000."
+          }
+        ]
+      },
+      {
+        id: "test-2",
+        title: "B.Com Sem 1: Financial Accounting I - Consignment & Concepts",
+        courseId: "bcom",
+        semester: 1,
+        subjectId: "sub-b1-fa",
+        chapterId: "ch-b1-fa-2",
+        testType: "Subject-wise Test",
+        durationMinutes: 20,
+        totalMarks: 16,
+        negativeMarking: 0,
+        scheduledDate: "2026-12-07",
+        status: "published",
+        questions: [
+          {
+            id: "bq1",
+            question: "Which of the following expenses incurred by the consignee is included in the valuation of unsold consignment stock?",
+            options: ["Godown Rent", "Advertising Expenses", "Unloading & Octroi Charges", "Selling Commission"],
+            correctIndex: 2,
+            marks: 4,
+            explanation: "Only non-recurring direct expenses up to the consignee's godown are added to closing stock valuation."
+          },
+          {
+            id: "bq2",
+            question: "Del-credere commission is allowed by the consignor to the consignee to:",
+            options: ["Boost cash sales", "Bear the risk of bad debts on credit sales", "Cover godown insurance", "Pay carriage inwards"],
+            correctIndex: 1,
+            marks: 4,
+            explanation: "Del-credere commission transfers bad debt risk on credit sales to the consignee."
+          },
+          {
+            id: "bq3",
+            question: "The relationship between Consignor and Consignee is that of:",
+            options: ["Buyer and Seller", "Debtor and Creditor", "Principal and Agent", "Partners"],
+            correctIndex: 2,
+            marks: 4,
+            explanation: "The consignor is the Principal and the consignee is the Agent."
+          },
+          {
+            id: "bq4",
+            question: "Valuation of Inventory (AS-2) follows which fundamental accounting convention?",
+            options: ["Going Concern", "Conservatism / Prudence", "Money Measurement", "Materiality"],
+            correctIndex: 1,
+            marks: 4,
+            explanation: "AS-2 values inventory at lower of Cost or NRV following Conservatism/Prudence."
+          }
+        ]
+      }
+    ];
+
+    const INITIAL_ASSIGNMENTS = [
+      {
+        id: "asg-1",
+        title: "Practical Worksheet: Past Adjustments & Guarantee of Profit (10 Problems)",
+        courseId: "class-12",
+        semester: null,
+        subjectId: "sub-12-acc",
+        chapterId: "ch-12-acc-1",
+        dueDate: "2026-12-10",
+        maxMarks: 25,
+        instructions: "Solve all 10 analytical problems on single adjustment entry table and guarantee of profit."
+      },
+      {
+        id: "asg-2",
+        title: "University Case Problem: Consignment Invoice Price & Abnormal Loss",
+        courseId: "bcom",
+        semester: 1,
+        subjectId: "sub-b1-fa",
+        chapterId: "ch-b1-fa-2",
+        dueDate: "2026-12-12",
+        maxMarks: 20,
+        instructions: "Prepare Consignment A/c, Consignee A/c, and Abnormal Loss A/c for the university problem."
+      }
+    ];
+
+    const INITIAL_ANNOUNCEMENTS = [
+      {
+        id: "ann-1",
+        title: "Pre-Board Marathon & Full Syllabus Revision Schedule Released!",
+        body: "Live doubt-clearing and past-year paper solving sessions for Class 12 Accountancy & Economics begin this Saturday at 10:00 AM.",
+        targetCourse: "class-12",
+        targetSemester: null,
+        priority: "Urgent",
+        date: "2026-11-29",
+        author: "Pritam Saha"
+      },
+      {
+        id: "ann-2",
+        title: "B.Com Semester 1 University Internal Assessment & PYQ Upload",
+        body: "Last 5 years' solved question papers for Financial Accounting - I and Business Laws have been uploaded inside Chapter folders.",
+        targetCourse: "bcom",
+        targetSemester: 1,
+        priority: "Exam",
+        date: "2026-11-28",
+        author: "Pritam Saha"
+      },
+      {
+        id: "ann-3",
+        title: "Welcome to COMMERCIFY Digital LMS Portal 2026-27",
+        body: "All enrolled students can now access chapter-wise PDF notes, recorded HD lectures, online MCQ tests, and assignment tracking.",
+        targetCourse: "all",
+        targetSemester: null,
+        priority: "Notice",
+        date: "2026-11-20",
+        author: "Pritam Saha"
+      }
+    ];
+
+    const INITIAL_USERS = [
+      { id: "admin-1", name: "Pritam Saha", email: "contact.pritamsaha@gmail.com", mobile: "9830045120", password: "Pritam@2007", role: "admin", status: "active", courseId: null, semester: null, joinedAt: "2024-01-10" }
+    ];
+
+    const INITIAL_SUBMISSIONS = [];
+
+    const INITIAL_TEST_ATTEMPTS = [];
+
+    // ========================================================================
+    // 2. STORAGE & HELPERS
+    // ========================================================================
+    const STORAGE_KEY = "commercify_lms_live_v3";
+
+    function loadInitialState() {
+      const defaultState = {
+        instituteInfo: INITIAL_INSTITUTE_INFO,
+        subjects: INITIAL_SUBJECTS,
+        chapters: INITIAL_CHAPTERS,
+        resources: INITIAL_RESOURCES,
+        tests: INITIAL_TESTS,
+        assignments: INITIAL_ASSIGNMENTS,
+        announcements: INITIAL_ANNOUNCEMENTS,
+        users: INITIAL_USERS,
+        submissions: INITIAL_SUBMISSIONS,
+        testAttempts: INITIAL_TEST_ATTEMPTS,
+        bookmarks: {},
+        downloads: {},
+        recentChapters: {}
+      };
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState;
+        const parsed = JSON.parse(raw);
+        return {
+          ...defaultState,
+          ...parsed,
+          instituteInfo: { ...INITIAL_INSTITUTE_INFO, ...(parsed.instituteInfo || {}) }
+        };
+      } catch (e) {
+        return defaultState;
+      }
+    }
+
+    function getCourseLabel(courseId, semester) {
+      if (courseId === "class-11") return "Class 11 Commerce";
+      if (courseId === "class-12") return "Class 12 Commerce";
+      if (courseId === "bcom") return semester ? `B.Com • Semester ${semester}` : "B.Com (Sem 1–8)";
+      return "Commerce Program";
+    }
+
+    function triggerTextDownload(filename, content) {
+      const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    }
+
+    // ========================================================================
+    // 3. EMBEDDED VECTOR LOGO & BRAND COMPONENTS
+    // ========================================================================
+    const CommercifyEmblemSVG = ({ variant = "icon", className = "w-full h-full" }) => {
+      const uid = useRef(`cify-${Math.random().toString(36).slice(2, 8)}`).current;
+      if (variant === "full") {
+        return (
+          <svg viewBox="0 0 420 420" className={className} xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id={`${uid}-goldArc`} x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="#FDE047" />
+                <stop offset="45%" stopColor="#F59E0B" />
+                <stop offset="100%" stopColor="#B45309" />
+              </linearGradient>
+              <linearGradient id={`${uid}-goldText`} x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stopColor="#FBBF24" />
+                <stop offset="50%" stopColor="#F59E0B" />
+                <stop offset="100%" stopColor="#D97706" />
+              </linearGradient>
+              <linearGradient id={`${uid}-flame`} x1="0%" y1="100%" x2="100%" y2="0%">
+                <stop offset="0%" stopColor="#B45309" />
+                <stop offset="55%" stopColor="#F59E0B" />
+                <stop offset="100%" stopColor="#FEF08A" />
+              </linearGradient>
+            </defs>
+            <rect width="420" height="420" rx="36" fill="#07090F" />
+            <path d="M 155 215 A 86 86 0 0 1 262 88 A 94 94 0 0 0 142 222 Z" fill={`url(#${uid}-goldArc)`} />
+            <path d="M 294 142 A 86 86 0 0 1 178 238 A 95 95 0 0 0 299 138 Z" fill="#F8FAFC" />
+            <polygon points="164,216 180,206 180,180 164,190" fill="#FFFFFF" />
+            <polygon points="188,201 204,191 204,162 188,172" fill="#FFFFFF" />
+            <polygon points="212,186 228,176 228,142 212,152" fill="#FFFFFF" />
+            <path d="M 132 232 Q 198 206 254 134 L 263 142 Q 204 218 132 232 Z" fill={`url(#${uid}-flame)`} />
+            <path d="M 154 238 Q 212 212 260 144 L 265 149 Q 216 221 154 238 Z" fill="#F59E0B" opacity="0.85" />
+            <g transform="translate(282, 108) rotate(42)">
+              <path d="M -11 10 L -22 25 L -9 22 Z" fill="#E2E8F0" />
+              <path d="M 11 10 L 22 25 L 9 22 Z" fill="#E2E8F0" />
+              <path d="M 0 -36 C 13 -16 14 8 9 24 L -9 24 C -14 8 -13 -16 0 -36 Z" fill="#FFFFFF" />
+              <circle cx="0" cy="-8" r="6.5" fill="#07090F" stroke="#F59E0B" strokeWidth="2.2" />
+              <rect x="-6" y="24" width="12" height="4" rx="1.5" fill="#94A3B8" />
+            </g>
+            <g transform="translate(0, 278)">
+              <text x="40" y="0" fill="#FFFFFF" fontFamily="system-ui, sans-serif" fontSize="37" fontWeight="600" letterSpacing="5.5">COMM</text>
+              <g transform="translate(185, -26)">
+                <rect x="0" y="0" width="21" height="3.6" rx="1" fill="#FFFFFF" />
+                <rect x="0" y="11" width="18" height="3.6" rx="1" fill="#FFFFFF" />
+                <rect x="0" y="22.4" width="21" height="3.6" rx="1" fill="#FFFFFF" />
+              </g>
+              <text x="217" y="0" fill="#FFFFFF" fontFamily="system-ui, sans-serif" fontSize="37" fontWeight="600" letterSpacing="5.5">RC</text>
+              <text x="292" y="0" fill={`url(#${uid}-goldText)`} fontFamily="system-ui, sans-serif" fontSize="37" fontWeight="700" letterSpacing="5.5">IFY</text>
+            </g>
+            <line x1="88" y1="304" x2="194" y2="304" stroke="#F59E0B" strokeWidth="1.6" />
+            <circle cx="210" cy="304" r="3.5" fill="#F59E0B" />
+            <line x1="226" y1="304" x2="332" y2="304" stroke="#F59E0B" strokeWidth="1.6" />
+            <text x="210" y="334" textAnchor="middle" fill="#F8FAFC" fontFamily="system-ui, sans-serif" fontSize="12.5" fontWeight="600" letterSpacing="3.4">
+              LEARN <tspan fill="#F59E0B">•</tspan> PRACTICE <tspan fill="#F59E0B">•</tspan> GROW <tspan fill="#F59E0B">•</tspan> SUCCEED
+            </text>
+            <text x="210" y="366" textAnchor="middle" fill="#E2E8F0" fontFamily="system-ui, sans-serif" fontSize="11.5" fontWeight="600" letterSpacing="3.2">
+              COMMERCE. CLARITY. CONFIDENCE<tspan fill="#F59E0B">.</tspan>
+            </text>
+          </svg>
+        );
+      }
+      return (
+        <svg viewBox="0 0 200 200" className={className} xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id={`${uid}-iconGold`} x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#FDE047" />
+              <stop offset="50%" stopColor="#F59E0B" />
+              <stop offset="100%" stopColor="#B45309" />
+            </linearGradient>
+          </defs>
+          <rect width="200" height="200" rx="28" fill="#07090F" />
+          <path d="M 56 146 A 68 68 0 0 1 142 44 A 75 75 0 0 0 46 152 Z" fill={`url(#${uid}-iconGold)`} />
+          <path d="M 168 88 A 68 68 0 0 1 76 164 A 76 76 0 0 0 172 84 Z" fill="#F8FAFC" />
+          <polygon points="62,146 75,138 75,116 62,124" fill="#FFFFFF" />
+          <polygon points="82,134 95,126 95,101 82,109" fill="#FFFFFF" />
+          <polygon points="102,122 115,114 115,85 102,93" fill="#FFFFFF" />
+          <path d="M 36 160 Q 92 138 138 80 L 145 87 Q 96 148 36 160 Z" fill={`url(#${uid}-iconGold)`} />
+          <path d="M 54 165 Q 102 143 142 88 L 147 93 Q 106 151 54 165 Z" fill="#F59E0B" opacity="0.85" />
+          <g transform="translate(158, 58) rotate(42)">
+            <path d="M -9 8 L -18 21 L -7 18 Z" fill="#E2E8F0" />
+            <path d="M 9 8 L 18 21 L 7 18 Z" fill="#E2E8F0" />
+            <path d="M 0 -30 C 11 -13 11 7 7 20 L -7 20 C -11 7 -11 -13 0 -30 Z" fill="#FFFFFF" />
+            <circle cx="0" cy="-6" r="5.5" fill="#07090F" stroke="#F59E0B" strokeWidth="2" />
+          </g>
+        </svg>
+      );
+    };
+
+    const BrandLogo = ({ size = "md", showText = true, customLogoUrl = "" }) => {
+      const imgSizes = { sm: "w-10 h-10", md: "w-12 h-12", lg: "w-16 h-16" };
+      return (
+        <div className="flex items-center gap-3 select-none">
+          <div className={`${imgSizes[size]} rounded-xl bg-[#07090F] flex items-center justify-center shadow-md border border-amber-500/40 overflow-hidden shrink-0`}>
+            {customLogoUrl ? (
+              <img src={customLogoUrl} alt="COMMERCIFY Logo" className="w-full h-full object-contain" />
+            ) : (
+              <CommercifyEmblemSVG variant="icon" />
+            )}
+          </div>
+          {showText && (
+            <div className="leading-tight">
+              <div className="font-extrabold tracking-wider text-slate-900 text-lg sm:text-xl flex items-center">
+                COMMERC<span className="text-amber-500">IFY</span>
+              </div>
+              <div className="text-[10px] sm:text-[11px] font-semibold tracking-widest text-slate-500 uppercase">
+                Commerce. Clarity. Confidence.
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    };
+
+    const ToastNotification = ({ toast, onClose }) => {
+      if (!toast) return null;
+      const styles = {
+        success: "bg-slate-900 text-white border-amber-400",
+        error: "bg-red-950 text-white border-red-400",
+        info: "bg-slate-900 text-white border-sky-400"
+      };
+      return (
+        <div className={`fixed bottom-5 right-5 z-[100] flex items-center gap-3 px-4 py-3.5 rounded-xl border-l-4 shadow-2xl max-w-md animate-fade-in ${styles[toast.type || "success"]}`}>
+          {toast.type === "error" ? (
+            <AlertCircle className="w-5 h-5 text-red-400 shrink-0" />
+          ) : (
+            <CheckCircle2 className="w-5 h-5 text-amber-400 shrink-0" />
+          )}
+          <div className="text-sm font-medium pr-2">{toast.message}</div>
+          <button onClick={onClose} className="text-slate-400 hover:text-white"><X className="w-4 h-4" /></button>
+        </div>
+      );
+    };
+
+    // ========================================================================
+    // 4. MAIN APPLICATION COMPONENT
+    // ========================================================================
+    function App() {
+      const [lmsState, setLmsState] = useState(loadInitialState);
+      const [currentUser, setCurrentUser] = useState(null);
+      const [activeView, setActiveView] = useState("home");
+      const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+      const [globalSearch, setGlobalSearch] = useState("");
+      const [searchOpen, setSearchOpen] = useState(false);
+
+      const [selectedCourseId, setSelectedCourseId] = useState("class-12");
+      const [selectedSemester, setSelectedSemester] = useState(1);
+      const [selectedSubjectId, setSelectedSubjectId] = useState(null);
+      const [selectedChapterId, setSelectedChapterId] = useState(null);
+      const [selectedCategoryFilter, setSelectedCategoryFilter] = useState("All");
+
+      const [authModalOpen, setAuthModalOpen] = useState(false);
+      const [authTab, setAuthTab] = useState("login");
+      const [readerResource, setReaderResource] = useState(null);
+      const [videoResource, setVideoResource] = useState(null);
+      const [activeTest, setActiveTest] = useState(null);
+      const [activeAssignmentModal, setActiveAssignmentModal] = useState(null);
+      const [toast, setToast] = useState(null);
+
+      useEffect(() => {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(lmsState)); } catch (e) {}
+      }, [lmsState]);
+
+      const notify = (message, type = "success") => {
+        setToast({ message, type });
+        setTimeout(() => setToast((prev) => (prev?.message === message ? null : prev)), 4200);
+      };
+
+      useEffect(() => {
+        if (currentUser?.role === "student") {
+          setSelectedCourseId(currentUser.courseId);
+          if (currentUser.courseId === "bcom") setSelectedSemester(currentUser.semester || 1);
+          setSelectedSubjectId(null);
+          setSelectedChapterId(null);
+        }
+      }, [currentUser]);
+
+      const searchResults = useMemo(() => {
+        const q = globalSearch.trim().toLowerCase();
+        if (!q) return { subjects: [], chapters: [], resources: [] };
+        const isStudent = currentUser?.role === "student";
+        const filterByAccess = (cId, sem) => {
+          if (!isStudent) return true;
+          if (cId !== currentUser.courseId) return false;
+          if (cId === "bcom" && sem !== currentUser.semester) return false;
+          return true;
+        };
+        return {
+          subjects: lmsState.subjects.filter((s) => filterByAccess(s.courseId, s.semester) && (s.name.toLowerCase().includes(q) || s.code.toLowerCase().includes(q))),
+          chapters: lmsState.chapters.filter((ch) => {
+            const sub = lmsState.subjects.find((s) => s.id === ch.subjectId);
+            return sub && filterByAccess(sub.courseId, sub.semester) && ch.title.toLowerCase().includes(q);
+          }),
+          resources: lmsState.resources.filter((r) => r.status === "published" && filterByAccess(r.courseId, r.semester) && (r.title.toLowerCase().includes(q) || r.category.toLowerCase().includes(q)))
+        };
+      }, [globalSearch, lmsState, currentUser]);
+
+      const handleOpenResource = (res) => {
+        if (!currentUser) {
+          setAuthTab("login");
+          setAuthModalOpen(true);
+          notify("Please log in with an approved Student account to view full study materials & videos.", "info");
+          return;
+        }
+        if (currentUser.role === "student" && res.chapterId) {
+          setLmsState((prev) => {
+            const existing = prev.recentChapters[currentUser.id] || [];
+            const updated = [res.chapterId, ...existing.filter((id) => id !== res.chapterId)].slice(0, 6);
+            return { ...prev, recentChapters: { ...prev.recentChapters, [currentUser.id]: updated } };
+          });
+        }
+        if (res.category === "Video Lectures" || res.videoUrl) setVideoResource(res);
+        else setReaderResource(res);
+      };
+
+      const handleDownloadResource = (res) => {
+        if (!currentUser) {
+          setAuthTab("login");
+          setAuthModalOpen(true);
+          notify("Please log in to download study materials.", "info");
+          return;
+        }
+        const content = `${res.title}\nCourse: ${getCourseLabel(res.courseId, res.semester)}\nCategory: ${res.category}\nAuthor: ${res.author || "Pritam Saha"}\n\n${res.description}\n\n----------------------------------------\n${res.contentBody || ""}`;
+        triggerTextDownload(res.fileName || `${res.title.replace(/\s+/g, "_")}.txt`, content);
+        if (currentUser.role === "student") {
+          setLmsState((prev) => {
+            const userDownloads = prev.downloads[currentUser.id] || [];
+            const newEntry = { resId: res.id, title: res.title, date: new Date().toISOString().split("T")[0] };
+            return { ...prev, downloads: { ...prev.downloads, [currentUser.id]: [newEntry, ...userDownloads.filter((d) => d.resId !== res.id)].slice(0, 15) } };
+          });
+        }
+        notify(`Downloaded "${res.title}"`);
+      };
+
+      const handleToggleBookmark = (resId) => {
+        if (!currentUser) { setAuthModalOpen(true); return; }
+        setLmsState((prev) => {
+          const currentList = prev.bookmarks[currentUser.id] || [];
+          const exists = currentList.includes(resId);
+          const updated = exists ? currentList.filter((id) => id !== resId) : [resId, ...currentList];
+          notify(exists ? "Removed from bookmarks" : "Bookmarked for quick revision!");
+          return { ...prev, bookmarks: { ...prev.bookmarks, [currentUser.id]: updated } };
+        });
+      };
+
+      const pendingApprovalsCount = useMemo(
+        () => lmsState.users.filter((u) => u.role === "student" && u.status === "pending").length,
+        [lmsState.users]
+      );
+
+      const navItems = [
+        { id: "home", label: "Home" },
+        { id: "courses", label: "Courses" },
+        { id: "materials", label: "Study Materials" },
+        { id: "videos", label: "Video Lectures" },
+        { id: "tests", label: "Online Tests" },
+        { id: "announcements", label: "Announcements" },
+        { id: "about", label: "About Us" }
+      ];
+
+      return (
+        <div className="min-h-screen bg-[#F8FAFC] text-slate-800 flex flex-col font-sans">
+          {/* TOP TICKER */}
+          <div className="bg-[#0B1120] text-slate-200 text-xs py-2 px-4 border-b border-slate-800">
+            <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span className="bg-amber-500 text-slate-950 font-bold px-2 py-0.5 rounded text-[10px] uppercase tracking-wider">
+                  {lmsState.instituteInfo.tagline}
+                </span>
+                <span className="hidden sm:inline text-slate-300 truncate max-w-xl">
+                  {lmsState.announcements[0]?.title}
+                </span>
+              </div>
+              <div className="flex items-center gap-4 text-slate-300">
+                <a href={`tel:${lmsState.instituteInfo.phone}`} className="hover:text-amber-400 flex items-center gap-1">
+                  <Phone className="w-3.5 h-3.5 text-amber-400" />
+                  <span>{lmsState.instituteInfo.phone}</span>
+                </a>
+                <span className="hidden md:inline text-amber-400 font-medium">Mentor: {lmsState.instituteInfo.founder}</span>
+              </div>
+            </div>
+          </div>
+
+          {/* STICKY HEADER */}
+          <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-sm">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+              <div className="flex items-center justify-between py-2.5 gap-3">
+                <button onClick={() => { setActiveView("home"); setSelectedSubjectId(null); setSelectedChapterId(null); }} className="text-left">
+                  <BrandLogo size="md" customLogoUrl={lmsState.instituteInfo.customLogoDataUrl} />
+                </button>
+
+                <nav className="hidden xl:flex items-center gap-1">
+                  {navItems.map((item) => (
+                    <button
+                      key={item.id}
+                      onClick={() => { setActiveView(item.id); if (item.id === "courses") { setSelectedSubjectId(null); setSelectedChapterId(null); } }}
+                      className={`px-3 py-2 rounded-lg text-sm font-semibold transition-all ${activeView === item.id ? "bg-slate-900 text-amber-400 shadow-sm" : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"}`}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </nav>
+
+                <div className="flex items-center gap-2.5">
+                  <div className="relative hidden md:block w-56 lg:w-64">
+                    <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      value={globalSearch}
+                      onFocus={() => setSearchOpen(true)}
+                      onChange={(e) => { setGlobalSearch(e.target.value); setSearchOpen(true); }}
+                      placeholder="Search notes, chapters, PYQs..."
+                      className="w-full pl-9 pr-7 py-2 text-sm bg-slate-100 border border-slate-200 rounded-xl focus:bg-white focus:border-amber-500 outline-none"
+                    />
+                    {searchOpen && globalSearch.trim() && (
+                      <div className="absolute right-0 mt-2 w-80 bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden z-50">
+                        <div className="px-4 py-2 bg-slate-50 border-b flex justify-between text-xs font-bold text-slate-500">
+                          <span>Search Results</span>
+                          <button onClick={() => setSearchOpen(false)}>Close</button>
+                        </div>
+                        <div className="max-h-80 overflow-y-auto divide-y divide-slate-100">
+                          {searchResults.resources.map((res) => (
+                            <button
+                              key={res.id}
+                              onClick={() => { setSearchOpen(false); handleOpenResource(res); }}
+                              className="w-full px-4 py-2.5 text-left hover:bg-amber-50"
+                            >
+                              <div className="text-[11px] font-bold text-amber-600">{res.category}</div>
+                              <div className="text-xs font-bold text-slate-900">{res.title}</div>
+                            </button>
+                          ))}
+                          {searchResults.subjects.map((sub) => (
+                            <button
+                              key={sub.id}
+                              onClick={() => { setSelectedCourseId(sub.courseId); if (sub.semester) setSelectedSemester(sub.semester); setSelectedSubjectId(sub.id); setActiveView("courses"); setSearchOpen(false); }}
+                              className="w-full px-4 py-2.5 text-left hover:bg-amber-50"
+                            >
+                              <div className="text-[11px] font-bold text-slate-500">{getCourseLabel(sub.courseId, sub.semester)}</div>
+                              <div className="text-xs font-bold text-slate-900">{sub.name}</div>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {!currentUser ? (
+                    <button
+                      onClick={() => { setAuthTab("login"); setAuthModalOpen(true); }}
+                      className="inline-flex items-center gap-2 bg-[#0B1120] hover:bg-slate-800 text-white font-semibold text-sm px-4 py-2.5 rounded-xl shadow-sm"
+                    >
+                      <LogIn className="w-4 h-4 text-amber-400" />
+                      <span>Student / Admin Login</span>
+                    </button>
+                  ) : (
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => setActiveView(currentUser.role === "admin" ? "admin-portal" : "student-portal")}
+                        className="inline-flex items-center gap-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm px-3.5 py-2 rounded-xl shadow-sm"
+                      >
+                        {currentUser.role === "admin" ? (
+                          <>
+                            <ShieldCheck className="w-4 h-4" />
+                            <span>Admin CMS</span>
+                            {pendingApprovalsCount > 0 && (
+                              <span className="bg-red-600 text-white text-[10px] font-extrabold px-1.5 py-0.5 rounded-full">
+                                {pendingApprovalsCount}
+                              </span>
+                            )}
+                          </>
+                        ) : (
+                          <>
+                            <GraduationCap className="w-4 h-4" />
+                            <span>My Dashboard</span>
+                          </>
+                        )}
+                      </button>
+                      <button
+                        onClick={() => { setCurrentUser(null); setActiveView("home"); notify("Logged out safely."); }}
+                        className="p-2.5 rounded-xl bg-slate-100 hover:bg-red-50 text-slate-600 hover:text-red-600 border border-slate-200"
+                      >
+                        <LogOut className="w-4 h-4" />
+                      </button>
+                    </div>
+                  )}
+
+                  <button onClick={() => setMobileMenuOpen(!mobileMenuOpen)} className="xl:hidden p-2.5 rounded-xl bg-slate-100 text-slate-700">
+                    {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {mobileMenuOpen && (
+              <div className="xl:hidden bg-white border-t border-slate-200 px-4 pt-3 pb-5 grid grid-cols-2 gap-1.5 shadow-xl">
+                {navItems.map((item) => (
+                  <button
+                    key={item.id}
+                    onClick={() => { setActiveView(item.id); setMobileMenuOpen(false); }}
+                    className={`px-3 py-2.5 rounded-xl text-left text-sm font-semibold ${activeView === item.id ? "bg-slate-900 text-amber-400" : "text-slate-700 hover:bg-slate-100"}`}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </header>
+
+          {/* MAIN ROUTER */}
+          <main className="flex-1">
+            {activeView === "home" && (
+              <HomePage
+                lmsState={lmsState}
+                currentUser={currentUser}
+                onExploreCourse={(cId, sem = 1) => {
+                  if (currentUser?.role === "student" && currentUser.courseId !== cId) {
+                    notify(`Redirecting to your enrolled course: ${getCourseLabel(currentUser.courseId, currentUser.semester)}`, "info");
+                    setActiveView("student-portal");
+                    return;
+                  }
+                  setSelectedCourseId(cId);
+                  setSelectedSemester(sem);
+                  setSelectedSubjectId(null);
+                  setSelectedChapterId(null);
+                  setActiveView("courses");
+                }}
+                onOpenAuth={(tab = "login") => { setAuthTab(tab); setAuthModalOpen(true); }}
+                onOpenResource={handleOpenResource}
+                onNavigate={setActiveView}
+              />
+            )}
+
+            {activeView === "courses" && (
+              <CourseFolderExplorer
+                lmsState={lmsState}
+                currentUser={currentUser}
+                selectedCourseId={selectedCourseId}
+                setSelectedCourseId={setSelectedCourseId}
+                selectedSemester={selectedSemester}
+                setSelectedSemester={setSelectedSemester}
+                selectedSubjectId={selectedSubjectId}
+                setSelectedSubjectId={setSelectedSubjectId}
+                selectedChapterId={selectedChapterId}
+                setSelectedChapterId={setSelectedChapterId}
+                selectedCategoryFilter={selectedCategoryFilter}
+                setSelectedCategoryFilter={setSelectedCategoryFilter}
+                onOpenResource={handleOpenResource}
+                onDownloadResource={handleDownloadResource}
+                onToggleBookmark={handleToggleBookmark}
+                onOpenAuth={() => { setAuthTab("login"); setAuthModalOpen(true); }}
+              />
+            )}
+
+            {(activeView === "materials" || activeView === "videos") && (
+              <PublicMaterialsDirectory
+                lmsState={lmsState}
+                currentUser={currentUser}
+                mode={activeView}
+                onOpenResource={handleOpenResource}
+                onDownloadResource={handleDownloadResource}
+              />
+            )}
+
+            {activeView === "tests" && (
+              <OnlineTestPortal
+                lmsState={lmsState}
+                currentUser={currentUser}
+                onStartTest={(test) => {
+                  if (!currentUser) { setAuthTab("login"); setAuthModalOpen(true); notify("Please log in to attempt online MCQ tests.", "info"); return; }
+                  setActiveTest(test);
+                }}
+              />
+            )}
+
+            {activeView === "announcements" && <AnnouncementsPage lmsState={lmsState} currentUser={currentUser} />}
+            {activeView === "about" && <AboutContactPage lmsState={lmsState} onOpenAuth={() => setAuthModalOpen(true)} />}
+
+            {activeView === "student-portal" && currentUser?.role === "student" && (
+              <StudentDashboard
+                lmsState={lmsState}
+                currentUser={currentUser}
+                selectedSubjectId={selectedSubjectId}
+                setSelectedSubjectId={setSelectedSubjectId}
+                selectedChapterId={selectedChapterId}
+                setSelectedChapterId={setSelectedChapterId}
+                selectedCategoryFilter={selectedCategoryFilter}
+                setSelectedCategoryFilter={setSelectedCategoryFilter}
+                onOpenResource={handleOpenResource}
+                onDownloadResource={handleDownloadResource}
+                onToggleBookmark={handleToggleBookmark}
+                onStartTest={(test) => setActiveTest(test)}
+                onOpenAssignment={(asg) => setActiveAssignmentModal(asg)}
+              />
+            )}
+
+            {activeView === "admin-portal" && currentUser?.role === "admin" && (
+              <AdminDashboard
+                lmsState={lmsState}
+                setLmsState={setLmsState}
+                notify={notify}
+                onResetDemoData={() => { localStorage.removeItem(STORAGE_KEY); setLmsState(loadInitialState()); notify("Demo data reset!"); }}
+                onPreviewResource={handleOpenResource}
+              />
+            )}
+          </main>
+
+          {/* FOOTER */}
+          <footer className="bg-[#07090F] text-slate-300 border-t border-slate-800 mt-16 py-12 px-4 sm:px-6 lg:px-8">
+            <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-start md:items-center justify-between gap-8">
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 rounded-xl bg-[#07090F] border border-amber-500/40 overflow-hidden shrink-0">
+                  {lmsState.instituteInfo.customLogoDataUrl ? (
+                    <img src={lmsState.instituteInfo.customLogoDataUrl} alt="COMMERCIFY" className="w-full h-full object-contain" />
+                  ) : (
+                    <CommercifyEmblemSVG variant="icon" />
+                  )}
+                </div>
+                <div>
+                  <div className="text-xl font-extrabold text-white tracking-wider">COMMERC<span className="text-amber-400">IFY</span></div>
+                  <div className="text-xs text-amber-400 font-semibold">{lmsState.instituteInfo.tagline}</div>
+                </div>
+              </div>
+              <div className="text-xs text-slate-400">
+                © {new Date().getFullYear()} {lmsState.instituteInfo.name} • Founder: {lmsState.instituteInfo.founder} • {lmsState.instituteInfo.brandStatement}
+              </div>
+            </div>
+          </footer>
+
+          {/* MODALS */}
+          {authModalOpen && (
+            <AuthModal
+              initialTab={authTab}
+              users={lmsState.users}
+              customLogoUrl={lmsState.instituteInfo.customLogoDataUrl}
+              onClose={() => setAuthModalOpen(false)}
+              onLoginSuccess={(user) => {
+                setCurrentUser(user);
+                setAuthModalOpen(false);
+                setActiveView(user.role === "admin" ? "admin-portal" : "student-portal");
+                notify(`Welcome back, ${user.name}!`);
+              }}
+              onRegisterRequest={(newStudent) => setLmsState((prev) => ({ ...prev, users: [newStudent, ...prev.users] }))}
+              onResetPassword={(email, newPass) => {
+                const exists = lmsState.users.some((u) => u.email.toLowerCase() === email.toLowerCase());
+                if (!exists) return false;
+                setLmsState((prev) => ({
+                  ...prev,
+                  users: prev.users.map((u) => (u.email.toLowerCase() === email.toLowerCase() ? { ...u, password: newPass } : u))
+                }));
+                return true;
+              }}
+            />
+          )}
+
+          {readerResource && (
+            <StudyNoteReaderModal
+              resource={readerResource}
+              isBookmarked={(lmsState.bookmarks[currentUser?.id] || []).includes(readerResource.id)}
+              onToggleBookmark={() => handleToggleBookmark(readerResource.id)}
+              onDownload={() => handleDownloadResource(readerResource)}
+              onClose={() => setReaderResource(null)}
+            />
+          )}
+
+          {videoResource && (
+            <VideoLectureModal
+              resource={videoResource}
+              isBookmarked={(lmsState.bookmarks[currentUser?.id] || []).includes(videoResource.id)}
+              onToggleBookmark={() => handleToggleBookmark(videoResource.id)}
+              onClose={() => setVideoResource(null)}
+            />
+          )}
+
+          {activeTest && (
+            <MCQTestModal
+              test={activeTest}
+              currentUser={currentUser}
+              onClose={() => setActiveTest(null)}
+              onSubmitAttempt={(attempt) => {
+                setLmsState((prev) => ({ ...prev, testAttempts: [attempt, ...prev.testAttempts] }));
+                notify(`Test submitted! Score: ${attempt.score}/${attempt.totalMarks}`);
+              }}
+            />
+          )}
+
+          {activeAssignmentModal && (
+            <AssignmentSubmitModal
+              assignment={activeAssignmentModal}
+              currentUser={currentUser}
+              existingSubmission={lmsState.submissions.find((s) => s.assignmentId === activeAssignmentModal.id && s.studentId === currentUser?.id)}
+              onClose={() => setActiveAssignmentModal(null)}
+              onSubmit={(submissionObj) => {
+                setLmsState((prev) => ({
+                  ...prev,
+                  submissions: [submissionObj, ...prev.submissions.filter((s) => !(s.assignmentId === submissionObj.assignmentId && s.studentId === submissionObj.studentId))]
+                }));
+                setActiveAssignmentModal(null);
+                notify("Assignment submitted successfully!");
+              }}
+            />
+          )}
+
+          <ToastNotification toast={toast} onClose={() => setToast(null)} />
+        </div>
+      );
+    }
+
+    // ========================================================================
+    // 5. HOMEPAGE COMPONENT
+    // ========================================================================
+    function HomePage({ lmsState, currentUser, onExploreCourse, onOpenAuth, onOpenResource, onNavigate }) {
+      const published = lmsState.resources.filter((r) => r.status === "published");
+      const latestNotes = published.filter((r) => r.category !== "Video Lectures").slice(0, 4);
+      const latestVideos = published.filter((r) => r.category === "Video Lectures").slice(0, 3);
+
+      return (
+        <div>
+          {/* HERO */}
+          <section className="bg-gradient-to-b from-white via-slate-50 to-[#F8FAFC] border-b border-slate-200/80 py-14 lg:py-20">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+              <div className="lg:col-span-7 space-y-6">
+                <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold">
+                  <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+                  <span>COMMERCIFY DIGITAL LMS • CLASS 11, 12 & B.COM (SEM 1–8)</span>
+                </div>
+                <h1 className="text-4xl sm:text-5xl lg:text-[54px] font-extrabold text-[#0B1120] tracking-tight leading-[1.12]">
+                  Master Commerce. <span className="text-amber-500">Build Your Future.</span>
+                </h1>
+                <p className="text-base sm:text-lg text-slate-600 leading-relaxed max-w-2xl">
+                  Your complete learning destination for Class 11, Class 12 and B.Com. Learn smarter with structured notes, video lectures, practice tests and expert guidance by <strong className="text-slate-900">{lmsState.instituteInfo.founder}</strong>.
+                </p>
+                <div className="flex flex-wrap items-center gap-4 pt-2">
+                  <button onClick={() => onNavigate("courses")} className="inline-flex items-center gap-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold px-6 py-3.5 rounded-xl shadow-lg">
+                    <span>Explore Courses</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                  {!currentUser ? (
+                    <button onClick={() => onOpenAuth("login")} className="inline-flex items-center gap-2 bg-[#0B1120] hover:bg-slate-800 text-white font-bold px-6 py-3.5 rounded-xl shadow-md">
+                      <LogIn className="w-4 h-4 text-amber-400" />
+                      <span>Student Login</span>
+                    </button>
+                  ) : (
+                    <button onClick={() => onNavigate(currentUser.role === "admin" ? "admin-portal" : "student-portal")} className="inline-flex items-center gap-2 bg-[#0B1120] text-amber-400 font-bold px-6 py-3.5 rounded-xl shadow-md">
+                      <GraduationCap className="w-4 h-4" />
+                      <span>Go to My Dashboard</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <div className="lg:col-span-5">
+                <div className="bg-[#07090F] rounded-3xl p-6 sm:p-8 text-white shadow-2xl border border-slate-800 flex flex-col items-center">
+                  <div className="w-64 h-64 sm:w-72 sm:h-72 rounded-2xl overflow-hidden border border-amber-500/30 shadow-xl">
+                    {lmsState.instituteInfo.customLogoDataUrl ? (
+                      <img src={lmsState.instituteInfo.customLogoDataUrl} alt="COMMERCIFY" className="w-full h-full object-contain" />
+                    ) : (
+                      <CommercifyEmblemSVG variant="full" />
+                    )}
+                  </div>
+                  <div className="mt-5 w-full bg-amber-500/10 border border-amber-500/25 rounded-xl px-4 py-3 text-xs flex items-center justify-between">
+                    <span className="text-amber-200 font-medium">Course → Subject → Chapter → 9 Resources</span>
+                    <button onClick={() => onNavigate("courses")} className="text-amber-400 font-bold hover:underline">Browse →</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* AVAILABLE COURSES */}
+          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+            <h2 className="text-3xl font-extrabold text-slate-900 mb-8">Available Commerce Programs</h2>
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col justify-between">
+                <div>
+                  <span className="px-3 py-1 rounded-lg bg-slate-900 text-amber-400 text-xs font-bold">Higher Secondary</span>
+                  <h3 className="text-xl font-extrabold text-slate-900 mt-4">Class 11 (Commerce)</h3>
+                  <p className="text-sm text-slate-600 mt-2">Accountancy, Business Studies & Economics chapter-wise folders.</p>
+                </div>
+                <button onClick={() => onExploreCourse("class-11")} className="mt-6 w-full py-3 rounded-xl bg-slate-100 hover:bg-amber-500 text-slate-900 font-bold text-sm">
+                  Explore Class 11 →
+                </button>
+              </div>
+
+              <div className="bg-white rounded-2xl border-2 border-amber-400 p-6 shadow-md flex flex-col justify-between">
+                <div>
+                  <span className="px-3 py-1 rounded-lg bg-slate-900 text-amber-400 text-xs font-bold">Class XII Boards</span>
+                  <h3 className="text-xl font-extrabold text-slate-900 mt-4">Class 12 (Commerce)</h3>
+                  <p className="text-sm text-slate-600 mt-2">Partnership, Share Capital, Management & Macroeconomics.</p>
+                </div>
+                <button onClick={() => onExploreCourse("class-12")} className="mt-6 w-full py-3 rounded-xl bg-[#0B1120] text-amber-400 font-bold text-sm">
+                  Explore Class 12 →
+                </button>
+              </div>
+
+              <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col justify-between">
+                <div>
+                  <span className="px-3 py-1 rounded-lg bg-slate-900 text-amber-400 text-xs font-bold">Undergraduate Degree</span>
+                  <h3 className="text-xl font-extrabold text-slate-900 mt-4">B.Com (Semesters 1 – 8)</h3>
+                  <div className="grid grid-cols-4 gap-1.5 mt-4">
+                    {[1, 2, 3, 4, 5, 6, 7, 8].map((sem) => (
+                      <button key={sem} onClick={() => onExploreCourse("bcom", sem)} className="text-xs font-bold py-1.5 rounded-lg bg-slate-100 hover:bg-amber-500 text-slate-700">
+                        Sem {sem}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <button onClick={() => onExploreCourse("bcom", 1)} className="mt-6 w-full py-3 rounded-xl bg-slate-100 hover:bg-amber-500 text-slate-900 font-bold text-sm">
+                  Explore B.Com Semesters →
+                </button>
+              </div>
+            </div>
+          </section>
+
+          {/* LATEST NOTES & VIDEOS */}
+          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <div className="lg:col-span-7 space-y-4">
+              <h2 className="text-2xl font-extrabold text-slate-900">Latest Study Materials & PYQs</h2>
+              {latestNotes.map((res) => (
+                <div key={res.id} className="bg-white p-4 rounded-2xl border border-slate-200 flex items-center justify-between gap-4">
+                  <div>
+                    <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900">{res.category}</span>
+                    <h3 className="font-bold text-slate-900 text-sm mt-1">{res.title}</h3>
+                  </div>
+                  <button onClick={() => onOpenResource(res)} className="shrink-0 px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">
+                    Read Notes
+                  </button>
+                </div>
+              ))}
+            </div>
+            <div className="lg:col-span-5 space-y-4">
+              <h2 className="text-2xl font-extrabold text-slate-900">Recent Video Lectures</h2>
+              {latestVideos.map((vid) => (
+                <div key={vid.id} onClick={() => onOpenResource(vid)} className="bg-[#0B1120] text-white p-4 rounded-2xl flex items-center justify-between cursor-pointer hover:border-amber-400 border border-slate-800">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center"><Play className="w-4 h-4" /></div>
+                    <div>
+                      <div className="text-[11px] text-amber-400 font-bold">{getCourseLabel(vid.courseId, vid.semester)}</div>
+                      <div className="text-xs font-bold">{vid.title}</div>
+                    </div>
+                  </div>
+                  <span className="text-xs font-mono text-slate-400">{vid.duration}</span>
+                </div>
+              ))}
+            </div>
+          </section>
+        </div>
+      );
+    }
+
+    // ========================================================================
+    // 6. HIERARCHICAL FOLDER EXPLORER
+    // ========================================================================
+    function CourseFolderExplorer({
+      lmsState, currentUser, selectedCourseId, setSelectedCourseId, selectedSemester, setSelectedSemester,
+      selectedSubjectId, setSelectedSubjectId, selectedChapterId, setSelectedChapterId,
+      selectedCategoryFilter, setSelectedCategoryFilter, onOpenResource, onDownloadResource, onToggleBookmark,
+      onOpenAuth, embeddedInStudentPortal = false
+    }) {
+      const isStudent = currentUser?.role === "student";
+      const effectiveCourseId = isStudent ? currentUser.courseId : selectedCourseId;
+      const effectiveSemester = isStudent ? (currentUser.courseId === "bcom" ? currentUser.semester : null) : effectiveCourseId === "bcom" ? selectedSemester : null;
+
+      const filteredSubjects = lmsState.subjects.filter((s) => s.courseId === effectiveCourseId && (effectiveCourseId !== "bcom" || s.semester === effectiveSemester));
+      const activeSubject = filteredSubjects.find((s) => s.id === selectedSubjectId) || null;
+      const subjectChapters = activeSubject ? lmsState.chapters.filter((c) => c.subjectId === activeSubject.id).sort((a, b) => a.number - b.number) : [];
+      const activeChapter = subjectChapters.find((c) => c.id === selectedChapterId) || null;
+      const chapterResources = activeChapter ? lmsState.resources.filter((r) => r.chapterId === activeChapter.id && r.status === "published" && (selectedCategoryFilter === "All" || r.category === selectedCategoryFilter)) : [];
+
+      return (
+        <div className={embeddedInStudentPortal ? "" : "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10"}>
+          {!isStudent && (
+            <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm mb-6 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h1 className="text-2xl font-extrabold text-slate-900">Academic Course & Folder Explorer</h1>
+                <div className="flex flex-wrap gap-2">
+                  {COURSES_LIST.map((c) => (
+                    <button key={c.id} onClick={() => { setSelectedCourseId(c.id); setSelectedSubjectId(null); setSelectedChapterId(null); }} className={`px-4 py-2 rounded-xl text-sm font-bold ${effectiveCourseId === c.id ? "bg-[#0B1120] text-amber-400" : "bg-slate-100 text-slate-700"}`}>
+                      {c.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              {effectiveCourseId === "bcom" && (
+                <div className="pt-3 border-t flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-extrabold uppercase text-slate-500">Semester:</span>
+                  {[1, 2, 3, 4, 5, 6, 7, 8].map((sem) => (
+                    <button key={sem} onClick={() => { setSelectedSemester(sem); setSelectedSubjectId(null); setSelectedChapterId(null); }} className={`px-3.5 py-1.5 rounded-lg text-xs font-bold ${effectiveSemester === sem ? "bg-amber-500 text-slate-950" : "bg-slate-100 text-slate-600"}`}>
+                      Semester {sem}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Breadcrumb */}
+          <nav className="flex flex-wrap items-center gap-1.5 text-xs sm:text-sm bg-white px-4 py-3 rounded-xl border border-slate-200 mb-6">
+            <button onClick={() => { setSelectedSubjectId(null); setSelectedChapterId(null); }} className="font-bold text-slate-700 hover:text-amber-600 flex items-center gap-1">
+              <Home className="w-3.5 h-3.5 text-amber-500" />
+              <span>{getCourseLabel(effectiveCourseId, effectiveSemester)}</span>
+            </button>
+            {activeSubject && (
+              <>
+                <ChevronRight className="w-4 h-4 text-slate-400" />
+                <button onClick={() => setSelectedChapterId(null)} className="font-bold text-slate-700 hover:text-amber-600">{activeSubject.name}</button>
+              </>
+            )}
+            {activeChapter && (
+              <>
+                <ChevronRight className="w-4 h-4 text-slate-400" />
+                <span className="font-extrabold text-amber-600">Ch {activeChapter.number}: {activeChapter.title}</span>
+              </>
+            )}
+          </nav>
+
+          {/* Subjects */}
+          {!activeSubject && (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+              {filteredSubjects.map((sub) => (
+                <div key={sub.id} onClick={() => setSelectedSubjectId(sub.id)} className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm hover:border-amber-400 cursor-pointer">
+                  <div className="flex justify-between mb-3">
+                    <span className="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-slate-100">{sub.code}</span>
+                    <Folder className="w-5 h-5 text-amber-500" />
+                  </div>
+                  <h3 className="text-lg font-extrabold text-slate-900">{sub.name}</h3>
+                  <p className="text-xs text-slate-500 mt-1">{sub.description}</p>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Chapters */}
+          {activeSubject && !activeChapter && (
+            <div className="space-y-3">
+              {subjectChapters.map((ch) => (
+                <div key={ch.id} onClick={() => { setSelectedChapterId(ch.id); setSelectedCategoryFilter("All"); }} className="bg-white rounded-2xl border border-slate-200 p-5 flex items-center justify-between hover:border-amber-400 cursor-pointer">
+                  <div className="flex items-center gap-4">
+                    <div className="w-11 h-11 rounded-xl bg-[#0B1120] text-amber-400 font-extrabold text-xs flex items-center justify-center">CH {ch.number}</div>
+                    <div>
+                      <h3 className="font-extrabold text-slate-900">{ch.title}</h3>
+                      <p className="text-xs text-slate-500">{ch.description}</p>
+                    </div>
+                  </div>
+                  <span className="px-3.5 py-2 rounded-xl bg-amber-500 text-slate-950 text-xs font-extrabold">Open Folder</span>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Resources */}
+          {activeSubject && activeChapter && (
+            <div className="space-y-5">
+              <div className="flex flex-wrap gap-2">
+                <button onClick={() => setSelectedCategoryFilter("All")} className={`px-3 py-1.5 rounded-xl text-xs font-bold ${selectedCategoryFilter === "All" ? "bg-[#0B1120] text-amber-400" : "bg-white border"}`}>All Categories</button>
+                {RESOURCE_CATEGORIES.map((cat) => (
+                  <button key={cat} onClick={() => setSelectedCategoryFilter(cat)} className={`px-3 py-1.5 rounded-xl text-xs font-bold ${selectedCategoryFilter === cat ? "bg-amber-500 text-slate-950" : "bg-white border"}`}>{cat}</button>
+                ))}
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                {chapterResources.map((res) => (
+                  <div key={res.id} className="bg-white rounded-2xl border border-slate-200 p-5 flex flex-col justify-between">
+                    <div>
+                      <span className="text-[11px] font-extrabold px-2.5 py-0.5 rounded bg-amber-100 text-amber-900">{res.category}</span>
+                      <h3 className="font-extrabold text-slate-900 mt-2">{res.title}</h3>
+                      <p className="text-xs text-slate-600 mt-1">{res.description}</p>
+                    </div>
+                    <div className="mt-4 pt-3 border-t flex justify-end gap-2">
+                      {res.category !== "Video Lectures" && (
+                        <button onClick={() => onDownloadResource(res)} className="px-3 py-2 rounded-xl bg-slate-100 text-xs font-bold">Download</button>
+                      )}
+                      <button onClick={() => onOpenResource(res)} className="px-4 py-2 rounded-xl bg-[#0B1120] text-amber-400 text-xs font-bold">
+                        {res.category === "Video Lectures" ? "Watch Lecture" : "Open Reader"}
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    // ========================================================================
+    // 7. PUBLIC MATERIALS & VIDEOS DIRECTORY
+    // ========================================================================
+    function PublicMaterialsDirectory({ lmsState, currentUser, mode, onOpenResource, onDownloadResource }) {
+      const items = lmsState.resources.filter((r) => {
+        if (r.status !== "published") return false;
+        if (mode === "videos" && r.category !== "Video Lectures") return false;
+        if (mode === "materials" && r.category === "Video Lectures") return false;
+        if (currentUser?.role === "student" && r.courseId !== currentUser.courseId) return false;
+        return true;
+      });
+      return (
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6">
+          <h1 className="text-3xl font-extrabold text-slate-900">{mode === "videos" ? "Recorded Video Lectures" : "Study Materials & PYQs"}</h1>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {items.map((res) => (
+              <div key={res.id} className="bg-white rounded-2xl border border-slate-200 p-5 flex flex-col justify-between">
+                <div>
+                  <span className="text-[11px] font-bold px-2.5 py-0.5 rounded bg-amber-100 text-amber-900">{res.category}</span>
+                  <h3 className="font-extrabold text-slate-900 mt-2">{res.title}</h3>
+                  <p className="text-xs text-slate-600 mt-1">{res.description}</p>
+                </div>
+                <div className="mt-4 pt-3 border-t flex justify-between items-center">
+                  <span className="text-xs text-slate-500">{getCourseLabel(res.courseId, res.semester)}</span>
+                  <button onClick={() => onOpenResource(res)} className="px-4 py-2 rounded-xl bg-[#0B1120] text-amber-400 text-xs font-bold">Open</button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    // ========================================================================
+    // 8. ONLINE TEST PORTAL
+    // ========================================================================
+    function OnlineTestPortal({ lmsState, currentUser, onStartTest }) {
+      const visibleTests = lmsState.tests.filter((t) => t.status === "published" && (!currentUser || currentUser.role !== "student" || t.courseId === currentUser.courseId));
+      return (
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6">
+          <h1 className="text-3xl font-extrabold text-slate-900">Online MCQ Practice & Mock Tests</h1>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {visibleTests.map((t) => (
+              <div key={t.id} className="bg-white rounded-2xl border border-slate-200 p-6 flex flex-col justify-between">
+                <div>
+                  <span className="text-xs font-bold px-2.5 py-0.5 rounded bg-amber-100 text-amber-900">{getCourseLabel(t.courseId, t.semester)}</span>
+                  <h3 className="text-lg font-extrabold text-slate-900 mt-2">{t.title}</h3>
+                  <p className="text-xs text-slate-500 mt-1">{t.questions.length} MCQs • {t.durationMinutes} Mins • {t.totalMarks} Marks</p>
+                </div>
+                <button onClick={() => onStartTest(t)} className="mt-5 w-full py-3 rounded-xl bg-[#0B1120] text-amber-400 font-extrabold text-xs">
+                  Start Online Test
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    // ========================================================================
+    // 9. ANNOUNCEMENTS & ABOUT US
+    // ========================================================================
+    function AnnouncementsPage({ lmsState }) {
+      return (
+        <div className="max-w-4xl mx-auto px-4 py-10 space-y-4">
+          <h1 className="text-3xl font-extrabold text-slate-900">Announcements & Notice Board</h1>
+          {lmsState.announcements.map((ann) => (
+            <div key={ann.id} className="bg-white rounded-2xl border border-slate-200 p-6 space-y-2">
+              <span className="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900">{ann.priority}</span>
+              <h3 className="text-lg font-extrabold text-slate-900">{ann.title}</h3>
+              <p className="text-sm text-slate-600">{ann.body}</p>
+            </div>
+          ))}
+        </div>
+      );
+    }
+
+    function AboutContactPage({ lmsState, onOpenAuth }) {
+      const info = lmsState.instituteInfo;
+      return (
+        <div className="max-w-5xl mx-auto px-4 py-12 space-y-8">
+          <div className="bg-[#0B1120] text-white rounded-3xl p-8 grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
+            <div className="md:col-span-8 space-y-4">
+              <h1 className="text-3xl font-extrabold">{info.brandStatement}</h1>
+              <p className="text-slate-300 text-sm leading-relaxed">Founded by <strong className="text-amber-400">{info.founder}</strong>, {info.name} mentors Class 11, Class 12 & B.Com students.</p>
+              <p className="text-slate-400 text-xs">{info.founderBio}</p>
+              <button onClick={onOpenAuth} className="px-5 py-2.5 rounded-xl bg-amber-500 text-slate-950 font-extrabold text-xs">Request Student Admission</button>
+            </div>
+            <div className="md:col-span-4 flex flex-col items-center bg-[#07090F] p-5 rounded-2xl border border-slate-800">
+              <div className="w-40 h-40 rounded-xl overflow-hidden"><CommercifyEmblemSVG variant="full" /></div>
+              <div className="font-bold text-white mt-3">{info.founder}</div>
+            </div>
+          </div>
+          <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-2 text-sm">
+            <div><strong>Address:</strong> {info.address}</div>
+            <div><strong>Phone:</strong> {info.phone}</div>
+            <div><strong>Email:</strong> {info.email}</div>
+          </div>
+        </div>
+      );
+    }
+
+    // ========================================================================
+    // 10. STUDENT DASHBOARD
+    // ========================================================================
+    function StudentDashboard({
+      lmsState, currentUser, selectedSubjectId, setSelectedSubjectId, selectedChapterId, setSelectedChapterId,
+      selectedCategoryFilter, setSelectedCategoryFilter, onOpenResource, onDownloadResource, onToggleBookmark,
+      onStartTest, onOpenAssignment
+    }) {
+      const [tab, setTab] = useState("explorer");
+      const myTests = lmsState.tests.filter((t) => t.status === "published" && t.courseId === currentUser.courseId);
+      const myAssignments = lmsState.assignments.filter((a) => a.courseId === currentUser.courseId);
+
+      return (
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+          <div className="bg-[#0B1120] text-white rounded-3xl p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <span className="text-xs font-bold text-amber-400">{getCourseLabel(currentUser.courseId, currentUser.semester)}</span>
+              <h1 className="text-2xl sm:text-3xl font-extrabold mt-1">Welcome back, {currentUser.name}!</h1>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button onClick={() => setTab("explorer")} className={`px-4 py-2 rounded-xl text-xs font-bold ${tab === "explorer" ? "bg-amber-500 text-slate-950" : "bg-slate-800 text-white"}`}>My Subjects & Chapters</button>
+              <button onClick={() => setTab("tests")} className={`px-4 py-2 rounded-xl text-xs font-bold ${tab === "tests" ? "bg-amber-500 text-slate-950" : "bg-slate-800 text-white"}`}>Online Tests ({myTests.length})</button>
+              <button onClick={() => setTab("assignments")} className={`px-4 py-2 rounded-xl text-xs font-bold ${tab === "assignments" ? "bg-amber-500 text-slate-950" : "bg-slate-800 text-white"}`}>Assignments ({myAssignments.length})</button>
+            </div>
+          </div>
+
+          {tab === "explorer" && (
+            <CourseFolderExplorer
+              lmsState={lmsState} currentUser={currentUser} selectedCourseId={currentUser.courseId} setSelectedCourseId={() => {}}
+              selectedSemester={currentUser.semester} setSelectedSemester={() => {}} selectedSubjectId={selectedSubjectId}
+              setSelectedSubjectId={setSelectedSubjectId} selectedChapterId={selectedChapterId} setSelectedChapterId={setSelectedChapterId}
+              selectedCategoryFilter={selectedCategoryFilter} setSelectedCategoryFilter={setSelectedCategoryFilter}
+              onOpenResource={onOpenResource} onDownloadResource={onDownloadResource} onToggleBookmark={onToggleBookmark}
+              onOpenAuth={() => {}} embeddedInStudentPortal={true}
+            />
+          )}
+
+          {tab === "tests" && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              {myTests.map((t) => (
+                <div key={t.id} className="bg-white rounded-2xl border p-6 flex justify-between items-center">
+                  <div>
+                    <div className="font-extrabold text-slate-900">{t.title}</div>
+                    <div className="text-xs text-slate-500">{t.questions.length} MCQs • {t.totalMarks} Marks</div>
+                  </div>
+                  <button onClick={() => onStartTest(t)} className="px-4 py-2 rounded-xl bg-[#0B1120] text-amber-400 text-xs font-bold">Start Test</button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {tab === "assignments" && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              {myAssignments.map((a) => (
+                <div key={a.id} className="bg-white rounded-2xl border p-6 space-y-3">
+                  <div className="font-extrabold text-slate-900">{a.title}</div>
+                  <p className="text-xs text-slate-600">{a.instructions}</p>
+                  <button onClick={() => onOpenAssignment(a)} className="px-4 py-2 rounded-xl bg-[#0B1120] text-amber-400 text-xs font-bold">Submit Solution</button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    // ========================================================================
+    // 11. ADMIN CMS DASHBOARD
+    // ========================================================================
+    function AdminDashboard({ lmsState, setLmsState, notify, onResetDemoData, onPreviewResource }) {
+      const [tab, setTab] = useState("students");
+      const [upCourse, setUpCourse] = useState("class-12");
+      const [upSem, setUpSem] = useState(1);
+      const [upSubject, setUpSubject] = useState("sub-12-acc");
+      const [upChapter, setUpChapter] = useState("ch-12-acc-1");
+      const [upCategory, setUpCategory] = useState("PDF Notes");
+      const [upTitle, setUpTitle] = useState("");
+      const [upDesc, setUpDesc] = useState("");
+      const [upContentBody, setUpContentBody] = useState("");
+
+      const pendingStudents = lmsState.users.filter((u) => u.role === "student" && u.status === "pending");
+
+      return (
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+          <div className="bg-[#0B1120] text-white rounded-3xl p-6 flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h1 className="text-2xl font-extrabold">Admin & Teacher CMS — Pritam Saha</h1>
+              <p className="text-xs text-slate-300">Approve students, upload study materials, and manage chapters.</p>
+            </div>
+            <div className="flex gap-2">
+              <button onClick={() => setTab("students")} className={`px-4 py-2 rounded-xl text-xs font-bold ${tab === "students" ? "bg-amber-500 text-slate-950" : "bg-slate-800"}`}>
+                Student Approvals ({pendingStudents.length})
+              </button>
+              <button onClick={() => setTab("content")} className={`px-4 py-2 rounded-xl text-xs font-bold ${tab === "content" ? "bg-amber-500 text-slate-950" : "bg-slate-800"}`}>
+                Upload Content ({lmsState.resources.length})
+              </button>
+              <button onClick={onResetDemoData} className="px-3 py-2 rounded-xl bg-slate-800 text-xs text-slate-300">Reset</button>
+            </div>
+          </div>
+
+          {tab === "students" && (
+            <div className="bg-white rounded-2xl border p-6 space-y-4">
+              <h2 className="text-lg font-extrabold">Pending Admission Requests ({pendingStudents.length})</h2>
+              {pendingStudents.length === 0 ? (
+                <p className="text-sm text-slate-500">No pending student requests.</p>
+              ) : (
+                pendingStudents.map((stu) => (
+                  <div key={stu.id} className="p-4 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-between">
+                    <div>
+                      <div className="font-bold">{stu.name} ({stu.email})</div>
+                      <div className="text-xs text-slate-600">{getCourseLabel(stu.courseId, stu.semester)}</div>
+                    </div>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => {
+                          setLmsState((prev) => ({ ...prev, users: prev.users.map((u) => (u.id === stu.id ? { ...u, status: "active" } : u)) }));
+                          notify(`Approved ${stu.name}!`);
+                        }}
+                        className="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold"
+                      >
+                        Accept Student
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          )}
+
+          {tab === "content" && (
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!upTitle.trim()) return;
+                  const newRes = {
+                    id: `res-${Date.now()}`,
+                    courseId: upCourse,
+                    semester: upCourse === "bcom" ? Number(upSem) : null,
+                    subjectId: upSubject,
+                    chapterId: upChapter,
+                    category: upCategory,
+                    title: upTitle.trim(),
+                    description: upDesc.trim() || "Official COMMERCIFY resource.",
+                    contentBody: upContentBody.trim() || upDesc.trim(),
+                    status: "published",
+                    uploadedAt: new Date().toISOString().split("T")[0],
+                    author: "Pritam Saha"
+                  };
+                  setLmsState((prev) => ({ ...prev, resources: [newRes, ...prev.resources] }));
+                  setUpTitle(""); setUpDesc(""); setUpContentBody("");
+                  notify("Resource published to folder!");
+                }}
+                className="lg:col-span-5 bg-white rounded-2xl border p-6 space-y-3"
+              >
+                <h2 className="font-extrabold text-lg">Upload Study Material</h2>
+                <select value={upCourse} onChange={(e) => setUpCourse(e.target.value)} className="w-full p-2.5 rounded-xl bg-slate-50 border text-xs font-bold">
+                  <option value="class-11">Class 11</option>
+                  <option value="class-12">Class 12</option>
+                  <option value="bcom">B.Com</option>
+                </select>
+                <select value={upSubject} onChange={(e) => setUpSubject(e.target.value)} className="w-full p-2.5 rounded-xl bg-slate-50 border text-xs font-bold">
+                  {lmsState.subjects.filter((s) => s.courseId === upCourse).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                </select>
+                <select value={upChapter} onChange={(e) => setUpChapter(e.target.value)} className="w-full p-2.5 rounded-xl bg-slate-50 border text-xs font-bold">
+                  {lmsState.chapters.filter((c) => c.subjectId === upSubject).map((c) => <option key={c.id} value={c.id}>Ch {c.number}: {c.title}</option>)}
+                </select>
+                <select value={upCategory} onChange={(e) => setUpCategory(e.target.value)} className="w-full p-2.5 rounded-xl bg-slate-50 border text-xs font-bold">
+                  {RESOURCE_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+                </select>
+                <input required type="text" value={upTitle} onChange={(e) => setUpTitle(e.target.value)} placeholder="Title" className="w-full p-2.5 rounded-xl bg-slate-50 border text-xs" />
+                <input required type="text" value={upDesc} onChange={(e) => setUpDesc(e.target.value)} placeholder="Description" className="w-full p-2.5 rounded-xl bg-slate-50 border text-xs" />
+                <textarea rows={3} value={upContentBody} onChange={(e) => setUpContentBody(e.target.value)} placeholder="Notes content..." className="w-full p-2.5 rounded-xl bg-slate-50 border text-xs" />
+                <button type="submit" className="w-full py-3 rounded-xl bg-[#0B1120] text-amber-400 font-extrabold text-xs">Publish Resource</button>
+              </form>
+
+              <div className="lg:col-span-7 bg-white rounded-2xl border p-6 space-y-3">
+                <h2 className="font-extrabold text-lg">Published Resources</h2>
+                {lmsState.resources.map((r) => (
+                  <div key={r.id} className="p-3 rounded-xl border flex justify-between items-center">
+                    <div>
+                      <div className="text-xs font-bold text-amber-600">{r.category} • {getCourseLabel(r.courseId, r.semester)}</div>
+                      <div className="font-bold text-sm">{r.title}</div>
+                    </div>
+                    <button onClick={() => onPreviewResource(r)} className="px-3 py-1.5 rounded-lg bg-slate-100 text-xs font-bold">Preview</button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    // ========================================================================
+    // 12. MODALS (AUTH, READER, VIDEO, TEST, ASSIGNMENT)
+    // ========================================================================
+    function AuthModal({ initialTab, users, customLogoUrl = "", onClose, onLoginSuccess, onRegisterRequest, onResetPassword }) {
+      const [tab, setTab] = useState(initialTab === "register" ? "register" : "login");
+      const [email, setEmail] = useState("");
+      const [password, setPassword] = useState("");
+      const [showPassword, setShowPassword] = useState(false);
+      const [msg, setMsg] = useState("");
+      const [msgType, setMsgType] = useState("info");
+
+      const [regName, setRegName] = useState("");
+      const [regEmail, setRegEmail] = useState("");
+      const [regMobile, setRegMobile] = useState("");
+      const [regPassword, setRegPassword] = useState("");
+      const [regCourse, setRegCourse] = useState("class-12");
+      const [regSemester, setRegSemester] = useState(1);
+
+      const [resetEmail, setResetEmail] = useState("");
+      const [newPass, setNewPass] = useState("");
+
+      return (
+        <div className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-md w-full overflow-hidden shadow-2xl border border-slate-200">
+            <div className="bg-[#07090F] p-5 text-white flex justify-between items-center">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-[#07090F] border border-amber-500/40 overflow-hidden shrink-0">
+                  {customLogoUrl ? (
+                    <img src={customLogoUrl} alt="COMMERCIFY" className="w-full h-full object-contain" />
+                  ) : (
+                    <CommercifyEmblemSVG variant="icon" />
+                  )}
+                </div>
+                <div>
+                  <div className="font-extrabold tracking-wide text-sm">COMMERC<span className="text-amber-400">IFY</span> PORTAL</div>
+                  <div className="text-[10px] text-slate-400">Commerce. Clarity. Confidence.</div>
+                </div>
+              </div>
+              <button onClick={onClose} className="text-slate-400 hover:text-white"><X className="w-5 h-5" /></button>
+            </div>
+
+            <div className="grid grid-cols-3 bg-slate-100 p-1 text-xs font-bold">
+              <button onClick={() => { setTab("login"); setMsg(""); }} className={`py-2 rounded-lg ${tab === "login" ? "bg-white text-slate-900 shadow-xs" : "text-slate-500"}`}>Sign In</button>
+              <button onClick={() => { setTab("register"); setMsg(""); }} className={`py-2 rounded-lg ${tab === "register" ? "bg-white text-slate-900 shadow-xs" : "text-slate-500"}`}>Request Admission</button>
+              <button onClick={() => { setTab("forgot"); setMsg(""); }} className={`py-2 rounded-lg ${tab === "forgot" ? "bg-white text-slate-900 shadow-xs" : "text-slate-500"}`}>Reset Password</button>
+            </div>
+
+            <div className="p-6 space-y-4">
+              {msg && (
+                <div className={`p-3 rounded-xl border text-xs font-bold ${msgType === "error" ? "bg-red-50 border-red-200 text-red-800" : "bg-amber-50 border-amber-200 text-amber-950"}`}>
+                  {msg}
+                </div>
+              )}
+
+              {tab === "login" && (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    setMsg("");
+                    const found = users.find((u) => u.email.toLowerCase() === email.trim().toLowerCase() && u.password === password);
+                    if (!found) {
+                      setMsgType("error");
+                      setMsg("Invalid email address or password. Please try again.");
+                      return;
+                    }
+                    if (found.role === "student" && found.status === "pending") {
+                      setMsgType("info");
+                      setMsg("Your admission request is pending approval by Pritam Saha (Admin). Only approved students can log in.");
+                      return;
+                    }
+                    if (found.role === "student" && found.status === "inactive") {
+                      setMsgType("error");
+                      setMsg("Your student account is currently inactive. Please contact COMMERCIFY.");
+                      return;
+                    }
+                    onLoginSuccess(found);
+                  }}
+                  className="space-y-3.5"
+                >
+                  <div>
+                    <label className="text-xs font-bold text-slate-600">Email Address</label>
+                    <input
+                      required
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="Enter your registered email"
+                      className="w-full mt-1 p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs outline-none focus:border-amber-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs font-bold text-slate-600">Password</label>
+                    <div className="relative mt-1">
+                      <input
+                        required
+                        type={showPassword ? "text" : "password"}
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        placeholder="Enter your password"
+                        className="w-full p-3 pr-16 rounded-xl bg-slate-50 border border-slate-200 text-xs outline-none focus:border-amber-500"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-bold text-slate-500 hover:text-slate-800"
+                      >
+                        {showPassword ? "Hide" : "Show"}
+                      </button>
+                    </div>
+                  </div>
+                  <button type="submit" className="w-full py-3 rounded-xl bg-[#0B1120] hover:bg-amber-500 text-amber-400 hover:text-slate-950 font-extrabold text-xs transition-colors">
+                    Sign In to Portal
+                  </button>
+                  <p className="text-[11px] text-center text-slate-400 pt-1">
+                    Authorized Student & Administrator Access Only
+                  </p>
+                </form>
+              )}
+
+              {tab === "register" && (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    setMsg("");
+                    if (users.some((u) => u.email.toLowerCase() === regEmail.trim().toLowerCase())) {
+                      setMsgType("error");
+                      setMsg("An account with this email already exists.");
+                      return;
+                    }
+                    onRegisterRequest({
+                      id: `stu-${Date.now()}`,
+                      name: regName.trim(),
+                      email: regEmail.trim(),
+                      mobile: regMobile.trim(),
+                      password: regPassword,
+                      role: "student",
+                      status: "pending",
+                      courseId: regCourse,
+                      semester: regCourse === "bcom" ? Number(regSemester) : null,
+                      joinedAt: new Date().toISOString().split("T")[0]
+                    });
+                    setMsgType("info");
+                    setMsg("Admission request submitted! Once Admin Pritam Saha accepts your request, you can log in with your email and password.");
+                    setRegName(""); setRegEmail(""); setRegMobile(""); setRegPassword("");
+                  }}
+                  className="space-y-3"
+                >
+                  <input required type="text" value={regName} onChange={(e) => setRegName(e.target.value)} placeholder="Full Name" className="w-full p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs" />
+                  <div className="grid grid-cols-2 gap-2">
+                    <input required type="email" value={regEmail} onChange={(e) => setRegEmail(e.target.value)} placeholder="Email Address" className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs" />
+                    <input required type="tel" value={regMobile} onChange={(e) => setRegMobile(e.target.value)} placeholder="Mobile Number" className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs" />
+                  </div>
+                  <input required type="password" value={regPassword} onChange={(e) => setRegPassword(e.target.value)} placeholder="Create Password" className="w-full p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs" />
+                  <div className="grid grid-cols-2 gap-2">
+                    <select value={regCourse} onChange={(e) => setRegCourse(e.target.value)} className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold">
+                      <option value="class-11">Class 11 Commerce</option>
+                      <option value="class-12">Class 12 Commerce</option>
+                      <option value="bcom">B.Com (Sem 1–8)</option>
+                    </select>
+                    {regCourse === "bcom" && (
+                      <select value={regSemester} onChange={(e) => setRegSemester(Number(e.target.value))} className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold">
+                        {[1, 2, 3, 4, 5, 6, 7, 8].map((s) => (
+                          <option key={s} value={s}>Semester {s}</option>
+                        ))}
+                      </select>
+                    )}
+                  </div>
+                  <button type="submit" className="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs">
+                    Submit Admission Request for Admin Approval
+                  </button>
+                </form>
+              )}
+
+              {tab === "forgot" && (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    setMsg("");
+                    const ok = onResetPassword(resetEmail.trim(), newPass);
+                    if (!ok) {
+                      setMsgType("error");
+                      setMsg("No account found with that email address.");
+                    } else {
+                      setMsgType("info");
+                      setMsg("Password updated successfully! You can now sign in.");
+                      setResetEmail(""); setNewPass("");
+                    }
+                  }}
+                  className="space-y-3"
+                >
+                  <p className="text-xs text-slate-500">Enter your registered email address to set a new password.</p>
+                  <input required type="email" value={resetEmail} onChange={(e) => setResetEmail(e.target.value)} placeholder="Registered Email Address" className="w-full p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs" />
+                  <input required type="password" value={newPass} onChange={(e) => setNewPass(e.target.value)} placeholder="New Password" className="w-full p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs" />
+                  <button type="submit" className="w-full py-3 rounded-xl bg-[#0B1120] text-amber-400 font-extrabold text-xs">
+                    Update Password
+                  </button>
+                </form>
+              )}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    function StudyNoteReaderModal({ resource, onDownload, onClose }) {
+      return (
+        <div className="fixed inset-0 z-50 bg-slate-950/75 flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden">
+            <div className="bg-[#0B1120] text-white px-6 py-4 flex justify-between items-center">
+              <h3 className="font-extrabold text-sm">{resource.title}</h3>
+              <div className="flex gap-2">
+                <button onClick={onDownload} className="px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 text-xs font-bold">Download</button>
+                <button onClick={onClose}><X className="w-5 h-5" /></button>
+              </div>
+            </div>
+            <div className="p-6 overflow-y-auto">
+              <pre className="whitespace-pre-wrap font-sans text-sm text-slate-800">{resource.contentBody || resource.description}</pre>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    function VideoLectureModal({ resource, onClose }) {
+      return (
+        <div className="fixed inset-0 z-50 bg-slate-950/80 flex items-center justify-center p-4">
+          <div className="bg-[#0B1120] text-white rounded-3xl max-w-3xl w-full overflow-hidden">
+            <div className="px-6 py-4 flex justify-between items-center border-b border-slate-800">
+              <h3 className="font-extrabold text-sm">{resource.title}</h3>
+              <button onClick={onClose}><X className="w-5 h-5" /></button>
+            </div>
+            <div className="aspect-video bg-black">
+              <iframe src={resource.videoUrl || "https://www.youtube.com/embed/dQw4w9WgXcQ"} className="w-full h-full" allowFullScreen />
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    function MCQTestModal({ test, currentUser, onClose, onSubmitAttempt }) {
+      const [answers, setAnswers] = useState({});
+      const [result, setResult] = useState(null);
+
+      const handleFinish = () => {
+        let score = 0, correctCount = 0;
+        test.questions.forEach((q) => {
+          if (answers[q.id] === q.correctIndex) { score += q.marks; correctCount++; }
+        });
+        const attempt = { id: `att-${Date.now()}`, testId: test.id, studentId: currentUser.id, studentName: currentUser.name, score, totalMarks: test.totalMarks, correctCount, completedAt: new Date().toISOString().split("T")[0] };
+        setResult(attempt);
+        onSubmitAttempt(attempt);
+      };
+
+      return (
+        <div className="fixed inset-0 z-50 bg-slate-950/80 flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+            <div className="bg-[#0B1120] text-white px-6 py-4 flex justify-between items-center">
+              <h3 className="font-extrabold text-sm">{test.title}</h3>
+              <button onClick={onClose}><X className="w-5 h-5" /></button>
+            </div>
+            <div className="p-6 overflow-y-auto space-y-5">
+              {!result ? (
+                <>
+                  {test.questions.map((q, idx) => (
+                    <div key={q.id} className="p-4 rounded-2xl bg-slate-50 border space-y-2">
+                      <div className="font-bold text-sm">Q{idx + 1}. {q.question}</div>
+                      {q.options.map((opt, oIdx) => (
+                        <button
+                          key={oIdx}
+                          onClick={() => setAnswers({ ...answers, [q.id]: oIdx })}
+                          className={`w-full text-left p-2.5 rounded-xl border text-xs font-semibold ${answers[q.id] === oIdx ? "bg-amber-100 border-amber-500" : "bg-white"}`}
+                        >
+                          {opt}
+                        </button>
+                      ))}
+                    </div>
+                  ))}
+                  <button onClick={handleFinish} className="w-full py-3 rounded-xl bg-emerald-600 text-white font-extrabold text-xs">Submit Test</button>
+                </>
+              ) : (
+                <div className="text-center space-y-3 py-6">
+                  <div className="text-xs font-bold text-amber-600 uppercase">Scorecard</div>
+                  <div className="text-4xl font-extrabold text-slate-900">{result.score} / {result.totalMarks}</div>
+                  <p className="text-xs text-slate-500">You answered {result.correctCount} out of {test.questions.length} correctly.</p>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    function AssignmentSubmitModal({ assignment, currentUser, onClose, onSubmit }) {
+      const [notes, setNotes] = useState("");
+      return (
+        <div className="fixed inset-0 z-50 bg-slate-950/75 flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 space-y-4">
+            <div className="flex justify-between items-center">
+              <h3 className="font-extrabold">Submit Assignment</h3>
+              <button onClick={onClose}><X className="w-5 h-5" /></button>
+            </div>
+            <textarea rows={4} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Write your solution notes..." className="w-full p-3 rounded-xl border text-xs" />
+            <button
+              onClick={() => onSubmit({ id: `subm-${Date.now()}`, assignmentId: assignment.id, studentId: currentUser.id, studentName: currentUser.name, fileName: "Solution.pdf", notes, status: "submitted" })}
+              className="w-full py-3 rounded-xl bg-[#0B1120] text-amber-400 font-extrabold text-xs"
+            >
+              Submit to Teacher
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById("root"));
+    root.render(<App />);
+  </script>
+</body>
+</html>
